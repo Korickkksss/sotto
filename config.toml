@@ -1,0 +1,13 @@
+# Anonynote uses the new "sb_publishable_" API keys, which are not JWTs, so the gateway's
+# automatic JWT check would reject signed-out visitors (play, cleanup). Every function
+# below verifies the caller itself (see _shared/util.ts), so the gateway check is off.
+[functions.voice-upload]
+verify_jwt = false
+[functions.voice-complete]
+verify_jwt = false
+[functions.voice-play]
+verify_jwt = false
+[functions.voice-delete]
+verify_jwt = false
+[functions.voice-cleanup]
+verify_jwt = false

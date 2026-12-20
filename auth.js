@@ -1,4 +1,4 @@
-/* Sotto auth: a thin wrapper around Supabase Auth.
+/* Anonynote auth: a thin wrapper around Supabase Auth.
    Exposes window.HTAuth. Works (as "signed out") when Supabase isn't configured. */
 (() => {
   'use strict';

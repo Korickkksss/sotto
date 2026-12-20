@@ -1,4 +1,4 @@
-/* Sotto admin control panel: overview, notes, users and site controls.
+/* Anonynote admin control panel: overview, notes, users and site controls.
    This page is a convenience: the database enforces who is allowed (see supabase.sql). */
 (() => {
   'use strict';
@@ -69,7 +69,8 @@
     try {
       const s = await rpc('admin_stats');
       [['Notes', s.notes], ['Sealed', s.sealed], ['Last 24 hours', s.last_24h], ['Last 7 days', s.last_7d],
-       ['People written to', s.recipients], ['Accounts', s.users], ['Admins', s.admins]]
+       ['People written to', s.recipients], ['Accounts', s.users], ['Admins', s.admins],
+       ...(s.voices == null ? [] : [['Voice messages', s.voices], ['Voice storage', `${((s.voice_bytes || 0) / 1048576).toFixed(1)} MB`]])]
         .forEach(([label, n]) => grid.append(h('div', { class: 'stat' }, h('strong', {}, String(n)), h('span', {}, label))));
     } catch (e) { fail(err, e); }
   }
@@ -77,7 +78,7 @@
   /* ---------- Notes ---------- */
   function notes() {
     let rows = [], done = false, busy = false, filter = '';
-    const picked = new Set();
+    const picked = new Set(), voiced = new Set();
     const err = status(), list = h('ul', { class: 'admin-list' }), count = h('p', { class: 'page-sub' });
     const search = h('input', { type: 'search', placeholder: 'Filter loaded notes', 'aria-label': 'Filter notes', autocomplete: 'off' });
     const delSel = h('button', { type: 'button', class: 'btn-sm outline danger', disabled: true }, 'Delete selected');
@@ -98,12 +99,23 @@
         try { await data.remove(post, true); rows = rows.filter(p => p.id !== post.id); picked.delete(post.id); paint(); }
         catch (e) { del.disabled = false; del.textContent = 'Delete'; fail(err, e); }
       });
+      let rmVoice = null;
+      if (voiced.has(post.id) && window.HTVoice) {
+        rmVoice = h('button', { type: 'button', class: 'btn-sm outline danger' }, 'Remove voice');
+        rmVoice.addEventListener('click', async () => {
+          if (!confirm('Remove this voice message? The written note stays.')) return;
+          rmVoice.disabled = true;
+          try { await window.HTVoice.remove(post.id); voiced.delete(post.id); paint(); }
+          catch (e) { rmVoice.disabled = false; fail(err, e); }
+        });
+      }
       return h('li', { class: 'admin-row' },
         h('div', { class: 'admin-meta admin-check' }, box,
           h('strong', {}, `For ${post.to}`), h('span', {}, ago(post.createdAt)),
-          sealed ? h('span', { class: 'admin-tag' }, `Sealed until ${formatDate(post.unlockAt)}`) : null),
+          sealed ? h('span', { class: 'admin-tag' }, `Sealed until ${formatDate(post.unlockAt)}`) : null,
+          voiced.has(post.id) ? h('span', { class: 'admin-tag' }, 'Voice message') : null),
         h('p', { class: 'admin-thought' }, post.thought),
-        h('div', { class: 'admin-foot' }, h('span', { class: 'admin-song' }, post.song), del));
+        h('div', { class: 'admin-foot' }, h('span', { class: 'admin-song' }, post.song), h('div', { class: 'admin-actions' }, rmVoice, del)));
     }
 
     function sync() { delSel.disabled = !picked.size; delSel.textContent = picked.size ? `Delete selected (${picked.size})` : 'Delete selected'; }
@@ -122,6 +134,10 @@
       busy = true; err.textContent = ''; more.disabled = true;
       try {
         const next = await data.adminList(rows.length, PAGE);
+        try {   // which of these notes carry a voice message (admins only; empty if migration 001 isn't installed)
+          const { data: vs } = await db().from('voice_attachments').select('note_id').in('note_id', next.map(p => p.id));
+          (vs || []).forEach(r => voiced.add(r.note_id));
+        } catch { /* optional */ }
         rows = rows.concat(next);
         if (next.length < PAGE) done = true;
         paint();
@@ -137,6 +153,7 @@
         const ids = [...picked];
         const { data: gone, error } = await db().from('notes').delete().in('id', ids).select('id');
         if (error) throw new Error(error.message);
+        data.voiceCleanup();
         const removed = new Set((gone || []).map(r => r.id));
         rows = rows.filter(p => !removed.has(p.id));
         picked.clear();

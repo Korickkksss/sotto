@@ -1,4 +1,4 @@
-/* Sotto: menu, onboarding, auth and account pages. Builds on style.css. */
+/* Anonynote: menu, onboarding, auth and account pages. Builds on style.css. */
 
 @keyframes grow { from { transform: scaleY(0); } }
 @keyframes sway { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.6); } }
@@ -485,7 +485,7 @@ button.primary:disabled { opacity: 0.5; cursor: progress; }
 }
 
 .wordmark { font-size: 1.75rem; font-weight: 700; line-height: 1; }
-.brand { font-size: clamp(3.75rem, 17vw, 7rem); font-weight: 700; line-height: 0.9; }
+.brand { font-size: clamp(2.4rem, 13vw, 5.5rem); font-weight: 700; line-height: 0.9; }
 .headline { font-size: clamp(3.5rem, 12vw, 5.5rem); font-weight: 700; line-height: 0.92; }
 .page-title { font-size: 2.6rem; font-weight: 700; line-height: 1; }
 .results-title { font-size: 1.9rem; font-weight: 700; }
@@ -718,3 +718,36 @@ body.flashing { overflow: hidden; }
 .skeleton span:nth-child(2) { width: 92%; height: 1.2rem; }
 .skeleton span:nth-child(3) { width: 70%; height: 1.2rem; }
 @keyframes skel { from { opacity: 0.45; } to { opacity: 1; } }
+
+/* ---------- Voice messages ---------- */
+
+.voice-field .voice-body { min-height: 2.6rem; display: flex; align-items: center; }
+.voice-note { margin-top: 0.6rem; }
+.voice-status { margin: 0.5rem 0 0; min-height: 1.1rem; color: var(--muted); font-size: 0.85rem; }
+.voice-player .voice-status { margin: 0; min-height: 0; }
+.voice-rec { display: inline-flex; align-items: center; gap: 0.55rem; }
+.voice-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: currentColor; flex: none; }
+.voice-dot.live { background: #c0392b; animation: voice-pulse 1.2s ease-in-out infinite; }
+@keyframes voice-pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .voice-dot.live { animation: none; } }
+.voice-live { display: flex; align-items: center; gap: 0.8rem; }
+.voice-timer { font-variant-numeric: tabular-nums; }
+.voice-actions { display: flex; gap: 1rem; margin-top: 0.4rem; }
+.voice-body { flex-direction: column; align-items: stretch !important; }
+.voice-player { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.9rem; border: 1px solid var(--line); border-radius: 14px; }
+.voice-player .play-btn.small { margin-right: 0; flex: none; }
+.voice-track { flex: 1; min-width: 0; display: grid; gap: 0.25rem; }
+.voice-seek { width: 100%; margin: 0; }
+.voice-meta { display: flex; justify-content: space-between; gap: 0.75rem; color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.voice-block { display: grid; gap: 0.5rem; margin: 1rem 0 0.25rem; }
+.voice-block .text-btn { justify-self: start; font-size: 0.82rem; }
+.voice-label { color: var(--muted); font-size: 0.85rem; }
+
+/* Longer brand name (Anonynote): keep the header on one line on phones. */
+.btn-sm, .nav-right .text-btn { white-space: nowrap; }
+@media (max-width: 30rem) {
+  .wordmark { font-size: 1.4rem; }
+  .nav-right { gap: 0.75rem; }
+  .nav-left { gap: 0.5rem; }
+}
+.card .voice-block { margin: 0.25rem 1.25rem 1.25rem; }

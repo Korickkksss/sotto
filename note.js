@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const { h, data, buildCard, watchCountdowns } = window.Hushtrack;
+  const { h, data, buildCard, watchCountdowns, isSealed: isSealedPost } = window.Hushtrack;
   const A = window.HTAuth;
   const root = document.getElementById('note');
   const back = document.getElementById('back');
@@ -42,7 +42,8 @@
     if (quiet === true) card.classList.add('quiet');
     shown = sigOf(post);
     root.replaceChildren(card);
-    document.title = `Sotto: a note for ${post.to}`;
+    if (window.HTVoice && !isSealedPost(post)) window.HTVoice.mountOnNote(card, post, { onPlay: () => { if (window.HTPlayer) window.HTPlayer.pause(); } });
+    document.title = `Anonynote: a note for ${post.to}`;
   }
 
   // The song belongs to the open note: it stops as soon as the note is closed or left.

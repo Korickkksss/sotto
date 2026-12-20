@@ -56,7 +56,7 @@
     const mark = el('div', 'flash-mark');
     mark.setAttribute('aria-hidden', 'true');
     mark.append(el('i'), el('i'), el('i'));
-    flash.append(mark, el('p', 'flash-hi', isNew ? 'Welcome to Sotto' : 'Welcome back'), el('p', 'flash-name', name));
+    flash.append(mark, el('p', 'flash-hi', isNew ? 'Welcome to Anonynote' : 'Welcome back'), el('p', 'flash-name', name));
     document.body.append(flash);
     document.body.classList.add('flashing');
 

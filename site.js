@@ -1,4 +1,4 @@
-/* Sotto site controls: reads the settings the admin panel saves (announcement banner,
+/* Anonynote site controls: reads the settings the admin panel saves (announcement banner,
    maintenance mode, posting on/off) and applies them on every page. Exposes window.HTSite. */
 (() => {
   'use strict';
@@ -36,7 +36,7 @@
     h1.textContent = 'Back soon';
     const p = document.createElement('p');
     p.className = 'page-sub';
-    p.textContent = 'Sotto is down for a short break. Please check again in a little while.';
+    p.textContent = 'Anonynote is down for a short break. Please check again in a little while.';
     box.append(h1, p);
     main.replaceWith(box);
   }

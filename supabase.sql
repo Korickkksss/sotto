@@ -1,5 +1,5 @@
 -- =====================================================================
--- Sotto: Supabase setup. Paste this whole file into
+-- Anonynote: Supabase setup. Paste this whole file into
 -- Supabase > SQL Editor > New query, then click Run. Safe to re-run.
 -- =====================================================================
 

@@ -1,4 +1,4 @@
-/* Sotto mini-player: one sticky bar that keeps playing while the reader scrolls.
+/* Anonynote mini-player: one sticky bar that keeps playing while the reader scrolls.
    Cards call HTPlayer.toggle({ key, src, title, artist, art }). */
 (() => {
   'use strict';
@@ -110,5 +110,5 @@
   // Start a song on its own (when a note is opened). Keeps playing if it's already this song.
   function autoplay(t) { if (track && track.key === t.key && !audio.paused) return; start(t, true); }
 
-  window.HTPlayer = { toggle, close, autoplay, isPlaying: key => playing() && track.key === key };
+  window.HTPlayer = { toggle, close, autoplay, pause: () => audio.pause(), isPlaying: key => playing() && track.key === key };
 })();

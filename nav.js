@@ -1,4 +1,4 @@
-/* Sotto menu: hamburger button (top left) + sidebar over a blurred page. */
+/* Anonynote menu: hamburger button (top left) + sidebar over a blurred page. */
 (() => {
   'use strict';
 
@@ -79,7 +79,7 @@
   });
 
   const drawer = h('aside', { class: 'drawer', id: 'drawer', 'aria-label': 'Menu', inert: true },
-    h('div', { class: 'drawer-top' }, h('span', { class: 'wordmark' }, 'Sotto'), closeBtn),
+    h('div', { class: 'drawer-top' }, h('span', { class: 'wordmark' }, 'Anonynote'), closeBtn),
     userSlot, links, footSlot);
   const scrim = h('div', { class: 'scrim', 'aria-hidden': 'true' });
   document.body.append(scrim, drawer);

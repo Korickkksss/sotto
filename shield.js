@@ -1,4 +1,4 @@
-/* Sotto shield: small protections that run on every page.
+/* Anonynote shield: small protections that run on every page.
    - Breaks out of frames so the site can't be clicked through someone else's page.
    - Strips control characters from anything typed or pasted.
    - Adds rel="noopener noreferrer" to every link that opens a new tab.

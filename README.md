@@ -1,4 +1,4 @@
-# Sotto
+# Anonynote
 
 Anonymous notes with a song pinned to them. Static site: serve the folder with any static host (GitHub Pages works). All files sit in one folder.
 
@@ -22,3 +22,7 @@ The panel has four tabs: Overview (stats), Notes (search, delete, bulk delete), 
 
 `welcome.html` > `get-started.html` (3 animated steps) > `auth.html` (log in / sign up) > `index.html`.
 The hamburger menu on every app page opens a sidebar with Home, Profile and Settings (and Admin panel for the admin).
+
+## Naming note
+
+The site is called **Anonynote**. A few internal identifiers still say `sotto` on purpose and must not be renamed: the hidden login domain `@sotto.app` (changing it would lock out every existing account) and the browser storage keys `sotto.mine` / `sotto.wall.*` (changing them would lose each author's note-delete keys). Visitors never see these.

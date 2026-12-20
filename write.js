@@ -15,6 +15,8 @@
   const suggestions = document.getElementById('suggestions');
   const picksEl = document.getElementById('picks');
 
+  const voice = window.HTVoice ? window.HTVoice.mountRecorder(document.getElementById('voice-slot')) : null;
+  let posted = null;        // set once the note is saved, so a failed voice upload can be retried alone
   let chosen = null;        // song picked from search, with preview and artwork
   let searchTimer = null;
   let searchSeq = 0;
@@ -129,22 +131,45 @@
 
     const submitBtn = form.querySelector('button[type="submit"]');
     submitBtn.disabled = true;
-    try {
-      await data.add({
-      id: newId(),
-      to,
-      thought,
-      song,
-      createdAt: Date.now(),
-      songMeta: chosen && songEl.value.trim() === `${chosen.title} – ${chosen.artist}` ? chosen : null,
-      unlockAt
-      });
-    } catch (error) {
-      submitBtn.disabled = false;
-      return fail(error.message || 'Couldn’t post your note. Try again.', thoughtEl);
+    const rec = voice && voice.result();
+    if (!posted) {
+      const id = newId();
+      try {
+        await data.add({
+          id,
+          to,
+          thought,
+          song,
+          createdAt: Date.now(),
+          songMeta: chosen && songEl.value.trim() === `${chosen.title} – ${chosen.artist}` ? chosen : null,
+          unlockAt
+        });
+      } catch (error) {
+        submitBtn.disabled = false;
+        return fail(error.message || 'Couldn’t post your note. Try again.', thoughtEl);
+      }
+      posted = { id, to };
     }
 
-    window.location.href = `search.html?q=${encodeURIComponent(to)}&posted=1`;
+    // Optional voice message: the note is already saved, so a failure here never loses the note.
+    if (rec && window.HTVoice) {
+      submitBtn.textContent = 'Uploading voice message…';
+      try {
+        await window.HTVoice.upload({ noteId: posted.id, deleteKey: data.mineKey(posted.id), blob: rec.blob, durationMs: rec.durationMs });
+      } catch (error) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Try the voice upload again';
+        if (!document.getElementById('skip-voice')) {
+          const skip = h('button', { type: 'button', id: 'skip-voice', class: 'text-btn' }, 'Continue without the voice message');
+          skip.addEventListener('click', () => { window.location.href = `search.html?q=${encodeURIComponent(posted.to)}&posted=1`; });
+          submitBtn.after(skip);
+        }
+        errorEl.textContent = `Your note was posted, but the voice message didn’t upload: ${error.message}`;
+        return;
+      }
+    }
+
+    window.location.href = `search.html?q=${encodeURIComponent(posted.to)}&posted=1`;
   });
 
   updateCounter();

@@ -1,4 +1,4 @@
-/* Sotto core: shared by every page.
+/* Anonynote core: shared by every page.
    Loaded in <head> (not deferred) so the saved theme applies before first paint. */
 (() => {
   'use strict';
@@ -277,6 +277,7 @@
       if (asAdmin) {
         const rows = check(await db.from('notes').delete().eq('id', post.id).select('id'));
         if (!rows || !rows.length) throw new Error('Not allowed, or the note is already gone.');
+        data.voiceCleanup();
         return;
       }
       const m = mineMap();
@@ -285,7 +286,23 @@
       const removed = check(await db.rpc('delete_own_note', { note_id: post.id, key: entry.key }));
       delete m[post.id];
       saveMine(m);
+      data.voiceCleanup();
       if (removed === false) throw new Error('That note is already gone.');
+    },
+
+    // The author's secret delete key for a note written in this browser (or null).
+    mineKey(id) { const e = mineMap()[id]; return e && e.key ? e.key : null; },
+
+    // Deleting a note also deletes its voice row in the database; this asks the server to remove the
+    // audio file from R2. Fire-and-forget: the cleanup queue is retried on the next call.
+    voiceCleanup() {
+      const cfg = window.HUSHTRACK_CONFIG || {};
+      if (!sb() || !cfg.supabaseUrl) return;
+      try {
+        fetch(`${cfg.supabaseUrl}/functions/v1/voice-cleanup`, {
+          method: 'POST', headers: { apikey: cfg.supabaseAnonKey, 'Content-Type': 'application/json' }, body: '{}', keepalive: true
+        }).catch(() => {});
+      } catch { /* optional */ }
     },
 
     async mineSummary() {
