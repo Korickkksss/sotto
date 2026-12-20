@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://itunes.apple.com 'sha256-k6toKtLsw14XX0PurxsHT4+5KJ01SPrPp1oPEuBL5Zs=' 'sha256-lUsDttMgjuO0VdaHMkskLgc5dyV8QmnWArLdnTX4vpI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https://*.mzstatic.com https://*.apple.com; connect-src 'self' https://itunes.apple.com https://*.supabase.co wss://*.supabase.co; frame-src https://open.spotify.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script src="shield.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sotto: say it with a song</title>
+  <meta name="description" content="Leave an anonymous note for someone with a song pinned to it.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='14' y='40' width='14' height='20' rx='7'/%3E%3Crect x='43' y='18' width='14' height='64' rx='7'/%3E%3Crect x='72' y='32' width='14' height='36' rx='7'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="core.js"></script>
+</head>
+<body class="ob">
+  <script>try{localStorage.setItem("hushtrack.welcomed","1")}catch(e){}</script>
+  <main class="welcome-main">
+    <div class="mark" aria-hidden="true">
+      <span class="ring"></span><span class="ring"></span><span class="ring"></span>
+      <i></i><i></i><i></i>
+    </div>
+    <h1 class="brand">Sotto</h1>
+    <p class="tag">Say it with a song.</p>
+    <div class="welcome-actions">
+      <a class="btn big" href="get-started.html">Get started</a>
+      <a class="text-link" href="auth.html">I already have an account</a>
+    </div>
+  </main>
+</body>
+</html>

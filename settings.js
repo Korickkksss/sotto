@@ -1,0 +1,61 @@
+(() => {
+  'use strict';
+
+  const { h, themeMode, setTheme } = window.Hushtrack;
+  const A = window.HTAuth;
+  const account = document.getElementById('account');
+  const msg = document.getElementById('msg');
+  const say = text => { msg.textContent = text; };
+
+  const themeBtns = [...document.querySelectorAll('[data-theme-set]')];
+  const syncTheme = () => themeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === themeMode())));
+  themeBtns.forEach(b => b.addEventListener('click', () => { setTheme(b.dataset.themeSet); syncTheme(); say(''); }));
+  syncTheme();
+
+  function render() {
+    const u = A.user();
+    account.replaceChildren(h('h2', {}, 'Account'));
+
+    if (!u) {
+      account.append(
+        h('p', { class: 'page-sub' }, 'Log in to change your name or password.'),
+        h('a', { class: 'btn', href: 'auth.html?next=settings.html' }, 'Log in or sign up')
+      );
+      return;
+    }
+
+    const nameIn = h('input', { id: 'dn', type: 'text', maxlength: '30', value: A.displayName(u), autocomplete: 'nickname' });
+    const pwIn = h('input', { id: 'np', type: 'password', minlength: '8', autocomplete: 'new-password', placeholder: 'At least 8 characters' });
+
+    const nameForm = h('form', {
+      class: 'field',
+      onsubmit: async e => {
+        e.preventDefault();
+        const name = nameIn.value.trim();
+        if (!name) { say('Enter a display name.'); return nameIn.focus(); }
+        try { await A.updateName(name); say('Name saved.'); } catch (error) { say(error.message); }
+      }
+    }, h('label', { for: 'dn' }, 'Display name'),
+       h('div', { class: 'row' }, nameIn, h('button', { type: 'submit', class: 'btn-sm' }, 'Save')));
+
+    const pwForm = h('form', {
+      class: 'field',
+      onsubmit: async e => {
+        e.preventDefault();
+        if (pwIn.value.length < 8) { say('Use at least 8 characters for your password.'); return pwIn.focus(); }
+        try { await A.updatePassword(pwIn.value); pwIn.value = ''; say('Password updated.'); } catch (error) { say(error.message); }
+      }
+    }, h('label', { for: 'np' }, 'New password'),
+       h('div', { class: 'row' }, pwIn, h('button', { type: 'submit', class: 'btn-sm' }, 'Update')));
+
+    account.append(nameForm, pwForm,
+      h('button', {
+        type: 'button', class: 'btn-sm outline',
+        onclick: async () => { try { await A.signOut(); } finally { window.location.href = 'index.html'; } }
+      }, 'Log out'));
+  }
+
+  render();
+  A.ready.then(render);
+  A.onChange(render);
+})();

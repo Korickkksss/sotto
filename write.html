@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://itunes.apple.com 'sha256-k6toKtLsw14XX0PurxsHT4+5KJ01SPrPp1oPEuBL5Zs=' 'sha256-lUsDttMgjuO0VdaHMkskLgc5dyV8QmnWArLdnTX4vpI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https://*.mzstatic.com https://*.apple.com; connect-src 'self' https://itunes.apple.com https://*.supabase.co wss://*.supabase.co; frame-src https://open.spotify.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script src="shield.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sotto: leave a note</title>
+  <meta name="description" content="Leave an anonymous note for someone and pin a song to it. Seal it until a date you choose.">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://flranbgbvraijokiqdmr.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='14' y='40' width='14' height='20' rx='7'/%3E%3Crect x='43' y='18' width='14' height='64' rx='7'/%3E%3Crect x='72' y='32' width='14' height='36' rx='7'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="core.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script defer src="config.js"></script>
+  <script defer src="auth.js"></script>
+  <script defer src="nav.js"></script>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-left">
+      <a class="wordmark" href="index.html">Sotto</a>
+    </div>
+    <div class="nav-right">
+      <button type="button" id="theme-toggle" class="text-btn">Dark</button>
+      <a class="btn-sm outline" href="search.html">Find a note</a>
+      <a class="x-btn" href="index.html" aria-label="Close and go home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    </div>
+  </header>
+
+  <main class="page narrow">
+    <h1 class="page-title">Leave a note</h1>
+    <p class="page-sub">It posts anonymously. Nothing about you is saved with it.</p>
+
+    <form id="composer" class="composer" autocomplete="off" novalidate>
+      <div class="field">
+        <label for="to">Who is it for?</label>
+        <input id="to" type="text" list="suggestions" maxlength="24" placeholder="Their name">
+        <datalist id="suggestions"></datalist>
+      </div>
+
+      <div class="field">
+        <label for="thought">Your note</label>
+        <textarea id="thought" rows="4" maxlength="10000" placeholder="What do you want them to know?"></textarea>
+        <p class="counter" id="counter" aria-live="polite">10,000 left</p>
+      </div>
+
+      <div class="field">
+        <label for="song">Song</label>
+        <input id="song" type="text" placeholder="Search a song, or paste a Spotify or YouTube link" autocomplete="off">
+        <ul id="picks" class="picks" hidden></ul>
+        <p class="hint">Add music</p>
+      </div>
+
+      <div class="field capsule">
+        <label class="switch">
+          <span class="switch-text">
+            <span class="switch-title">Seal it</span>
+            <span class="switch-desc">Hide the note and song until a date you choose.</span>
+          </span>
+          <input type="checkbox" id="seal" role="switch">
+          <span class="track" aria-hidden="true"></span>
+        </label>
+        <div id="seal-options" class="seal-options" hidden>
+          <label for="unlock">Opens on</label>
+          <input id="unlock" type="datetime-local">
+        </div>
+      </div>
+
+      <p id="error" class="error" role="alert" aria-live="assertive"></p>
+      <button type="submit" class="primary">Post note</button>
+    </form>
+  </main>
+
+  <footer class="foot">
+    <p>Every note is anonymous.</p>
+  </footer>
+
+  <script src="music.js" defer></script>
+  <script src="write.js" defer></script>
+</body>
+</html>

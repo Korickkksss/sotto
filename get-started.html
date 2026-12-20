@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://itunes.apple.com 'sha256-k6toKtLsw14XX0PurxsHT4+5KJ01SPrPp1oPEuBL5Zs=' 'sha256-lUsDttMgjuO0VdaHMkskLgc5dyV8QmnWArLdnTX4vpI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https://*.mzstatic.com https://*.apple.com; connect-src 'self' https://itunes.apple.com https://*.supabase.co wss://*.supabase.co; frame-src https://open.spotify.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script src="shield.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sotto: how it works</title>
+  <meta name="description" content="Write an anonymous note, pin a song, and seal it until a date you choose.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='14' y='40' width='14' height='20' rx='7'/%3E%3Crect x='43' y='18' width='14' height='64' rx='7'/%3E%3Crect x='72' y='32' width='14' height='36' rx='7'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="core.js"></script>
+</head>
+<body class="ob gs">
+  <header class="gs-top">
+    <div class="progress" aria-hidden="true"><i></i><i></i><i></i></div>
+    <a class="text-btn" href="auth.html">Skip</a>
+  </header>
+
+  <main class="gs-stage" id="stage">
+    <div class="slides" id="slides">
+
+      <section class="slide" aria-label="Step 1 of 3">
+        <article class="card demo">
+          <div class="card-head">
+            <span class="card-to">For <a>Maya</a></span>
+            <span class="when">Anonymous</span>
+          </div>
+          <div class="card-body">
+            <p class="thought"><span id="typed"></span><span class="caret" aria-hidden="true"></span></p>
+          </div>
+        </article>
+        <div class="slide-copy">
+          <h1>Write a note.</h1>
+          <p>Say what you never said out loud. It posts anonymously, with nothing about you attached.</p>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Step 2 of 3">
+        <article class="card demo">
+          <div class="card-head">
+            <span class="card-to">For <a>Maya</a></span>
+            <span class="when">Anonymous</span>
+          </div>
+          <div class="song pin">
+            <div class="song-info">
+              <span class="song-title">Dreams – Fleetwood Mac</span>
+              <span class="song-source">Pinned song</span>
+            </div>
+            <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          </div>
+        </article>
+        <div class="slide-copy">
+          <h1>Pin a song.</h1>
+          <p>Paste a Spotify or YouTube link, or type the title. They can play it right inside the note.</p>
+        </div>
+      </section>
+
+      <section class="slide" aria-label="Step 3 of 3">
+        <article class="card sealed demo">
+          <div class="card-head">
+            <span class="card-to">For <a>Maya</a></span>
+            <span class="when">Sealed</span>
+          </div>
+          <div class="card-body">
+            <p class="sealed-label">Opens in</p>
+            <p class="sealed-count"><span id="count">6d 23h 59m 58s</span></p>
+            <p class="sealed-date" id="opens"></p>
+          </div>
+          <div class="song song-hidden">
+            <div class="song-info">
+              <span class="song-title">Song hidden</span>
+              <span class="song-source">Revealed when the note opens</span>
+            </div>
+          </div>
+        </article>
+        <div class="slide-copy">
+          <h1>Send it now, or seal it.</h1>
+          <p>Pick a date and the note stays hidden until then. They find it by searching their name.</p>
+          <a class="text-link" href="auth.html">I already have an account</a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="gs-foot">
+    <button type="button" class="text-btn" id="back">Back</button>
+    <button type="button" class="btn big" id="next">Next</button>
+  </footer>
+
+  <script src="get-started.js" defer></script>
+</body>
+</html>

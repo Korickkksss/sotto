@@ -1,0 +1,584 @@
+/* Sotto core: shared by every page.
+   Loaded in <head> (not deferred) so the saved theme applies before first paint. */
+(() => {
+  'use strict';
+
+  const POSTS_KEY = 'bside.posts.v2';
+  const OLD_POSTS_KEY = 'bside.posts.v1';
+  const THEME_KEY = 'bside.theme';
+  const MAX_NOTE = 10000;    // longest note a person can write
+  const PREVIEW_CHARS = 150; // cards show this much of a note, then "Read more"
+  const PREVIEW_LINES = 3;
+
+  /* ---------- Storage ---------- */
+
+  const store = {
+    get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch { /* unavailable */ } }
+  };
+
+  /* ---------- Fonts: loaded after first paint so they never block rendering ---------- */
+
+  const fonts = document.createElement('link');
+  fonts.rel = 'stylesheet';
+  fonts.href = 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Gaegu:wght@400;700&display=swap';
+  document.head.append(fonts);
+
+  /* ---------- Theme (applied immediately) ---------- */
+
+  const root = document.documentElement;
+  const savedTheme = store.get(THEME_KEY);
+  if (savedTheme === 'light' || savedTheme === 'dark') root.setAttribute('data-theme', savedTheme);
+
+  const effectiveTheme = () =>
+    root.getAttribute('data-theme') ||
+    (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
+  function themeMode() { return root.getAttribute('data-theme') || 'system'; }
+
+  function setTheme(mode) {
+    if (mode === 'light' || mode === 'dark') {
+      root.setAttribute('data-theme', mode);
+      store.set(THEME_KEY, mode);
+    } else {
+      root.removeAttribute('data-theme');
+      try { localStorage.removeItem(THEME_KEY); } catch { /* unavailable */ }
+    }
+    document.dispatchEvent(new Event('themechange'));
+  }
+
+  /* ---------- Helpers ---------- */
+
+  function h(tag, props = {}, ...kids) {
+    const el = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (value === false || value == null) continue;
+      if (key === 'class') el.className = value;
+      else if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
+      else el.setAttribute(key, value === true ? '' : value);
+    }
+    for (const kid of kids.flat()) {
+      if (kid == null || kid === false) continue;
+      el.append(kid.nodeType ? kid : document.createTextNode(kid));
+    }
+    return el;
+  }
+
+  const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+  function ago(ts) {
+    const s = Math.max(1, Math.round((Date.now() - ts) / 1000));
+    if (s < 60) return 'just now';
+    const m = Math.round(s / 60);
+    if (m < 60) return `${m}m ago`;
+    const hr = Math.round(m / 60);
+    if (hr < 24) return `${hr}h ago`;
+    const d = Math.round(hr / 24);
+    if (d < 30) return `${d}d ago`;
+    return new Date(ts).toLocaleDateString();
+  }
+
+  function duration(ms) {
+    const m = Math.max(0, Math.ceil(ms / 60000));
+    const d = Math.floor(m / 1440);
+    const hr = Math.floor((m % 1440) / 60);
+    const mi = m % 60;
+    if (d) return `${d}d ${hr}h`;
+    if (hr) return `${hr}h ${mi}m`;
+    return `${mi}m`;
+  }
+
+  function formatDate(ts) {
+    return new Date(ts).toLocaleString([], {
+      weekday: 'short', month: 'short', day: 'numeric',
+      hour: 'numeric', minute: '2-digit'
+    });
+  }
+
+  function toLocalInput(date) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+           `T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  // A note whose text the server withheld is sealed even if the local clock disagrees.
+  const isSealed = post => post.thought == null || Boolean(post.unlockAt && post.unlockAt > Date.now());
+
+  /* ---------- Posts (all anonymous) ---------- */
+
+  function seedPosts() {
+    const now = Date.now();
+    const day = 86400000;
+    return [
+      {
+        id: 'seed-4', to: 'Everyone',
+        thought: 'Welcome. Search a name to find the notes left for it, or leave one of your own.',
+        song: 'Heroes – David Bowie', createdAt: now - 60000, unlockAt: null
+      },
+      {
+        id: 'seed-3', to: 'Maya',
+        thought: 'Open this when the semester is over. You made it.',
+        song: 'Here Comes the Sun – The Beatles', createdAt: now - 3600000, unlockAt: now + 7 * day
+      },
+      {
+        id: 'seed-2', to: 'Sam',
+        thought: 'This is the song that explains me better than I can.',
+        song: 'Motion Sickness – Phoebe Bridgers', createdAt: now - 7200000, unlockAt: null
+      },
+      {
+        id: 'seed-1', to: 'Maya',
+        thought: 'Play this on the drive home. Windows down, no skipping.',
+        song: 'Dreams – Fleetwood Mac', createdAt: now - 86400000, unlockAt: null
+      }
+    ];
+  }
+
+  function loadPosts() {
+    const raw = store.get(POSTS_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          // Drop any sender names saved by an earlier version: notes are anonymous.
+          return parsed.filter(p => p && typeof p === 'object').map(({ from, ...rest }) => ({
+            ...rest,
+            to: String(rest.to || '').slice(0, 24),
+            thought: String(rest.thought || '').slice(0, MAX_NOTE),
+            song: String(rest.song || '').slice(0, 500)
+          }));
+        }
+      } catch { /* fall through */ }
+    }
+    const old = store.get(OLD_POSTS_KEY);
+    if (old) {
+      try {
+        const parsed = JSON.parse(old);
+        if (Array.isArray(parsed) && parsed.length) {
+          const migrated = parsed.map(p => ({
+            id: p.id, to: 'Everyone', thought: p.thought, song: p.song,
+            createdAt: p.createdAt, unlockAt: p.unlockAt || null
+          }));
+          store.set(POSTS_KEY, JSON.stringify(migrated));
+          return migrated;
+        }
+      } catch { /* ignore */ }
+    }
+    const seeded = seedPosts();
+    store.set(POSTS_KEY, JSON.stringify(seeded));
+    return seeded;
+  }
+
+  let posts = loadPosts();
+  const persist = () => store.set(POSTS_KEY, JSON.stringify(posts));
+  const newest = list => [...list].sort((a, b) => b.createdAt - a.createdAt);
+
+  /* The data layer works in two modes. With Supabase connected, notes live in the
+     shared database (see supabase.sql). Without it, notes stay in this browser. */
+  const MINE_KEY = 'sotto.mine';   // { noteId: { key, unlockAt } }: lets an author delete their own note
+  const mineMap = () => { try { return JSON.parse(store.get(MINE_KEY) || '{}') || {}; } catch { return {}; } };
+  const saveMine = m => store.set(MINE_KEY, JSON.stringify(m));
+  const sb = () => (window.HTAuth && window.HTAuth.client) || null;
+  const ms = v => (v ? new Date(v).getTime() : null);
+
+  function randomHex(bytes) {
+    const a = new Uint8Array(bytes);
+    crypto.getRandomValues(a);
+    return [...a].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function newId() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    const x = randomHex(16);
+    return `${x.slice(0, 8)}-${x.slice(8, 12)}-4${x.slice(13, 16)}-a${x.slice(17, 20)}-${x.slice(20, 32)}`;
+  }
+
+  function fromRow(r, mine) {
+    return {
+      id: r.id, to: r.to_name, thought: r.thought, song: r.song, songMeta: r.song_meta || null,
+      createdAt: ms(r.created_at), unlockAt: ms(r.unlock_at), mine: Boolean(mine[r.id])
+    };
+  }
+
+  function check(res) {
+    if (res.error) throw new Error(res.error.message || 'Something went wrong. Try again.');
+    return res.data;
+  }
+
+  const data = {
+    isRemote: () => Boolean(sb()),
+
+    async list(query) {
+      const db = sb();
+      if (!db) {
+        const n = norm(query);
+        return n ? newest(posts.filter(p => norm(p.to).includes(n))) : newest(posts);
+      }
+      const mine = mineMap();
+      const rows = check(await db.rpc('list_notes', { q: String(query || '').trim() }));
+      return (rows || []).map(r => fromRow(r, mine));
+    },
+
+    // One note by id (the full-note page). Sealed notes come back with their text withheld.
+    async get(id) {
+      const db = sb();
+      if (!db) return posts.find(p => p.id === id) || null;
+      const mine = mineMap();
+      let rows;
+      try {
+        rows = check(await db.rpc('get_note', { note_id: id }));
+      } catch {
+        // get_note isn't installed yet: fall back to the latest notes.
+        const all = check(await db.rpc('list_notes', { q: '' }));
+        const hit = (all || []).find(r => r.id === id);
+        return hit ? fromRow(hit, mine) : null;
+      }
+      const r = Array.isArray(rows) ? rows[0] : rows;
+      return r ? fromRow(r, mine) : null;
+    },
+
+    async names() {
+      const db = sb();
+      if (!db) {
+        const seen = new Map();
+        posts.forEach(p => {
+          const key = norm(p.to);
+          if (key && key !== 'everyone' && !seen.has(key)) seen.set(key, String(p.to).trim());
+        });
+        return [...seen.values()].sort((a, b) => a.localeCompare(b));
+      }
+      try {
+        const rows = check(await db.rpc('note_names'));
+        return (rows || []).map(r => r.to_name).filter(n => norm(n) !== 'everyone');
+      } catch { return []; }
+    },
+
+    async add(post) {
+      const db = sb();
+      if (!db) { posts.push({ ...post, mine: true }); persist(); return; }
+      const key = randomHex(24);
+      check(await db.from('notes').insert({
+        id: post.id,
+        to_name: post.to,
+        thought: post.thought,
+        song: post.song,
+        song_meta: post.songMeta,
+        unlock_at: post.unlockAt ? new Date(post.unlockAt).toISOString() : null,
+        delete_key: key
+      }));
+      const m = mineMap();
+      m[post.id] = { key, unlockAt: post.unlockAt || null };
+      saveMine(m);
+    },
+
+    // asAdmin deletes through the admin policy; otherwise the author's own key is used.
+    async remove(post, asAdmin) {
+      const db = sb();
+      if (!db) { posts = posts.filter(p => p.id !== post.id); persist(); return; }
+      if (asAdmin) {
+        const rows = check(await db.from('notes').delete().eq('id', post.id).select('id'));
+        if (!rows || !rows.length) throw new Error('Not allowed, or the note is already gone.');
+        return;
+      }
+      const m = mineMap();
+      const entry = m[post.id];
+      if (!entry) throw new Error('Only the person who wrote this note can delete it.');
+      const removed = check(await db.rpc('delete_own_note', { note_id: post.id, key: entry.key }));
+      delete m[post.id];
+      saveMine(m);
+      if (removed === false) throw new Error('That note is already gone.');
+    },
+
+    async mineSummary() {
+      if (!sb()) {
+        const mine = posts.filter(p => p.mine);
+        return { count: mine.length, sealed: mine.filter(p => p.unlockAt && p.unlockAt > Date.now()).length };
+      }
+      const list = Object.values(mineMap());
+      return { count: list.length, sealed: list.filter(e => e.unlockAt && e.unlockAt > Date.now()).length };
+    },
+
+    // Admin only: every note in full, sealed or not. The database enforces who may call this.
+    async adminList(offset, limit) {
+      const db = sb();
+      if (!db) return [];
+      const rows = check(await db.from('notes')
+        .select('id,to_name,thought,song,created_at,unlock_at')
+        .order('created_at', { ascending: false })
+        .range(offset, offset + limit - 1));
+      return (rows || []).map(r => fromRow(r, {}));
+    }
+  };
+
+  /* ---------- Songs ---------- */
+
+  function parseSong(raw) {
+    const input = String(raw).trim();
+    let url = null;
+    try { url = new URL(input); } catch { /* not a URL */ }
+
+    if (url && /^https?:$/.test(url.protocol)) {
+      const host = url.hostname.replace(/^www\./, '');
+
+      if (host === 'open.spotify.com') {
+        const m = url.pathname.match(/\/(track|album|playlist|episode)\/([A-Za-z0-9]+)/);
+        if (m) {
+          return {
+            kind: 'spotify',
+            label: `Spotify ${m[1]}`,
+            url: input,
+            embed: `https://open.spotify.com/embed/${m[1]}/${m[2]}`,
+            height: (m[1] === 'track' || m[1] === 'episode') ? 152 : 352
+          };
+        }
+      }
+
+      let id = null;
+      if (host === 'youtu.be') {
+        id = url.pathname.slice(1).split('/')[0];
+      } else if (host.endsWith('youtube.com')) {
+        id = url.searchParams.get('v');
+        if (!id) {
+          const m = url.pathname.match(/\/(shorts|embed|live)\/([\w-]{11})/);
+          if (m) id = m[2];
+        }
+      }
+      if (id && /^[\w-]{11}$/.test(id)) {
+        return {
+          kind: 'youtube',
+          label: 'YouTube video',
+          url: input,
+          embed: `https://www.youtube-nocookie.com/embed/${id}`
+        };
+      }
+
+      return { kind: 'link', label: host, url: input };
+    }
+
+    return { kind: 'text', title: input };
+  }
+
+  /* ---------- Cards ---------- */
+
+  function nameLink(name) {
+    const clean = String(name || '').trim() || 'Everyone';
+    return h('a', { href: `search.html?q=${encodeURIComponent(clean)}` }, clean);
+  }
+
+  const trusted = u => {
+    try {
+      const x = new URL(u);
+      return x.protocol === 'https:' && /(^|\.)(apple\.com|mzstatic\.com)$/.test(x.hostname);
+    } catch { return false; }
+  };
+
+  // Songs picked from search play in the mini-player.
+  function playable(meta) {
+    if (!meta || !meta.title || !trusted(meta.preview)) return null;
+    return { key: meta.preview, src: meta.preview };
+  }
+
+  function songRow(song, meta, autoplay) {
+    const playerSlot = h('div');
+    let title;
+    let source;
+    let action;
+    let art = null;
+    const track = playable(meta);
+
+    if (track) {
+      title = meta.title;
+      source = meta.artist;
+      const hasArt = /^https:\/\//.test(meta.art || '');
+      if (hasArt) art = h('img', { class: 'art', src: meta.art, alt: '', width: '44', height: '44', loading: 'lazy' });
+      const btn = h('button', { type: 'button', class: 'play-btn', 'aria-label': `Play ${meta.title}` });
+      const sync = () => {
+        if (!btn.isConnected) { document.removeEventListener('htplayer', sync); return; }
+        btn.classList.toggle('is-open', Boolean(window.HTPlayer && window.HTPlayer.isPlaying(track.key)));
+      };
+      document.addEventListener('htplayer', sync);
+      queueMicrotask(sync);
+      btn.addEventListener('click', () => {
+        if (window.HTPlayer) {
+          window.HTPlayer.toggle({ key: track.key, src: track.src, title: meta.title, artist: meta.artist, art: hasArt ? meta.art : '' });
+        }
+      });
+      action = btn;
+      if (autoplay) {
+        const t = { key: track.key, src: track.src, title: meta.title, artist: meta.artist, art: hasArt ? meta.art : '' };
+        queueMicrotask(() => { if (window.HTPlayer) window.HTPlayer.autoplay(t); });
+      }
+    } else if (song.kind === 'spotify' || song.kind === 'youtube') {
+      title = song.label;
+      source = 'Plays in this note';
+      const btn = h('button', { type: 'button', class: 'play-btn', 'aria-label': 'Play song', 'aria-expanded': 'false' });
+      btn.addEventListener('click', () => {
+        const open = btn.getAttribute('aria-expanded') === 'true';
+        playerSlot.replaceChildren();
+        if (open) {
+          btn.setAttribute('aria-expanded', 'false');
+          btn.setAttribute('aria-label', 'Play song');
+          btn.classList.remove('is-open');
+          return;
+        }
+        const iframe = h('iframe', {
+          src: song.kind === 'youtube' ? `${song.embed}?autoplay=1` : song.embed,
+          title: `${song.label} player`,
+          allow: 'autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture',
+          loading: 'lazy',
+          class: song.kind === 'youtube' ? 'yt' : '',
+          height: song.height || null
+        });
+        playerSlot.append(h('div', { class: 'player' }, iframe));
+        btn.setAttribute('aria-expanded', 'true');
+        btn.setAttribute('aria-label', 'Close player');
+        btn.classList.add('is-open');
+      });
+      action = btn;
+      if (autoplay) queueMicrotask(() => btn.click());   // opens the embedded player
+    } else if (song.kind === 'link') {
+      title = song.label;
+      source = 'External link';
+      action = h('a', { class: 'pill', href: song.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open');
+    } else {
+      title = song.title;
+      source = 'Search for it';
+      action = h('a', {
+        class: 'pill',
+        href: `https://www.youtube.com/results?search_query=${encodeURIComponent(song.title)}`,
+        target: '_blank',
+        rel: 'noopener noreferrer'
+      }, 'Find it');
+    }
+
+    const row = h('div', { class: 'song' },
+      h('div', { class: 'song-main' },
+        art,
+        h('div', { class: 'song-info' },
+          h('span', { class: 'song-title' }, title),
+          h('span', { class: 'song-source' }, source)
+        )
+      ),
+      action
+    );
+    return [row, playerSlot];
+  }
+
+  // First few lines of a note, cut at a word. `cut` says whether anything was left out.
+  function previewOf(text) {
+    const lines = String(text).split('\n').slice(0, PREVIEW_LINES).join('\n');
+    let out = lines;
+    if (out.length > PREVIEW_CHARS) {
+      out = out.slice(0, PREVIEW_CHARS);
+      const space = out.lastIndexOf(' ');
+      if (space > PREVIEW_CHARS * 0.6) out = out.slice(0, space);
+    }
+    const cut = out.length < String(text).length;
+    return { text: cut ? out.replace(/[\s.,;:!?-]+$/, '') + '…' : out, cut };
+  }
+
+  const noteUrl = post => `note.html?id=${encodeURIComponent(post.id)}`;
+
+  function buildCard(post, opts = {}) {
+    const sealed = isSealed(post);
+    const card = h('article', { class: sealed ? 'card sealed' : 'card' });
+
+    card.append(
+      h('div', { class: 'card-head' },
+        h('span', { class: 'card-to' }, 'For ', nameLink(post.to)),
+        h('span', { class: 'when' }, ago(post.createdAt))
+      )
+    );
+
+    if (sealed) {
+      card.append(
+        h('div', { class: 'card-body' },
+          h('p', { class: 'sealed-label' }, 'Opens in'),
+          h('p', { class: 'sealed-count' },
+            h('span', { 'data-unlock': String(post.unlockAt) }, duration(post.unlockAt - Date.now()))),
+          h('p', { class: 'sealed-date' }, formatDate(post.unlockAt))
+        ),
+        h('div', { class: 'song song-hidden' },
+          h('div', { class: 'song-info' },
+            h('span', { class: 'song-title' }, 'Song hidden'),
+            h('span', { class: 'song-source' }, 'Revealed when the note opens')
+          )
+        )
+      );
+    } else {
+      const body = h('div', { class: 'card-body' });
+      if (opts.full) {
+        body.append(h('p', { class: 'thought full' }, post.thought));
+      } else {
+        const pv = previewOf(post.thought);
+        body.append(h('p', { class: pv.cut ? 'thought preview' : 'thought' }, pv.text));
+        if (pv.cut) {
+          body.append(h('a', { class: 'read-more', href: noteUrl(post) }, 'Read more'));
+          card.classList.add('has-more');
+          // The whole text area is a bigger target on a phone.
+          body.addEventListener('click', e => {
+            if (e.target.closest('a, button')) return;
+            window.location.href = noteUrl(post);
+          });
+        }
+      }
+      if (post.unlockAt) {
+        body.append(h('p', { class: 'opened-tag' }, `Opened after ${duration(post.unlockAt - post.createdAt)}`));
+      }
+      card.append(body, ...songRow(parseSong(post.song), post.songMeta, opts.autoplay));
+    }
+
+    // Only notes written in this browser can be deleted here.
+    if (opts.onDelete && post.mine) {
+      card.append(
+        h('div', { class: 'card-actions' },
+          h('button', {
+            type: 'button',
+            class: 'text-btn',
+            onclick: () => { if (confirm('Delete this note?')) opts.onDelete(post); }
+          }, 'Delete')
+        )
+      );
+    }
+
+    if (opts.full) { card.classList.add('note-card'); return card; }
+    return h('li', { style: `--i:${Math.min(opts.index || 0, 8)}` }, card);
+  }
+
+  // Refresh countdowns in place so open players keep playing.
+  function watchCountdowns(onUnlock) {
+    setInterval(() => {
+      let unlocked = false;
+      document.querySelectorAll('[data-unlock]').forEach(el => {
+        const left = Number(el.dataset.unlock) - Date.now();
+        if (left <= 0) unlocked = true;
+        else el.textContent = duration(left);
+      });
+      if (unlocked) onUnlock();
+    }, 15000);
+  }
+
+  /* ---------- Page chrome ---------- */
+
+  function initChrome() {
+    const btn = document.getElementById('theme-toggle');
+    const updateBtn = () => {
+      if (btn) btn.textContent = effectiveTheme() === 'dark' ? 'Light' : 'Dark';
+    };
+    if (btn) {
+      btn.addEventListener('click', () => {
+        const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+        setTheme(next);
+      });
+    }
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateBtn);
+    document.addEventListener('themechange', updateBtn);
+    updateBtn();
+  }
+
+  document.addEventListener('DOMContentLoaded', initChrome);
+
+  window.Hushtrack = {
+    h, norm, ago, themeMode, setTheme, duration, formatDate, toLocalInput, isSealed,
+    parseSong, buildCard, watchCountdowns, data, newId
+  };
+})();
