@@ -186,7 +186,10 @@
   const newest = list => [...list].sort((a, b) => b.createdAt - a.createdAt);
 
   /* The data layer works in two modes. With Supabase connected, notes live in the
-     shared database (see supabase.sql). Without it, notes stay in this browser. */
+     shared database (see supabase.sql). Without it, notes stay in this browser.
+     With Supabase AND notesApi set in config.js, the text, song and song details of every
+     note live in Cloudflare instead (see CLOUDFLARE.md). Supabase keeps accounts, reactions,
+     comments and a thin index row per note (recipient and times). */
   const MINE_KEY = 'sotto.mine';   // { noteId: { key, unlockAt } }: lets an author delete their own note
   const mineMap = () => { try { return JSON.parse(store.get(MINE_KEY) || '{}') || {}; } catch { return {}; } };
   const saveMine = m => store.set(MINE_KEY, JSON.stringify(m));
@@ -221,6 +224,83 @@
       throw new Error(e.message || 'Something went wrong. Try again.');
     }
     return res.data;
+  }
+
+
+  /* ---------- Cloudflare note storage ---------- */
+
+  const NOTES_API = String((window.HUSHTRACK_CONFIG || {}).notesApi || '').replace(/\/+$/, '');
+  const cloudOn = () => Boolean(NOTES_API) && Boolean(sb());
+
+  async function cloud(path, { method = 'GET', body, headers } = {}) {
+    let res;
+    try {
+      res = await fetch(NOTES_API + path, {
+        method,
+        headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(headers || {}) },
+        body: body ? JSON.stringify(body) : undefined
+      });
+    } catch { throw new Error('Couldn’t reach the notes service. Check your connection and try again.'); }
+    let out = null;
+    try { out = await res.json(); } catch { /* not JSON */ }
+    if (!res.ok) throw new Error((out && out.error) || 'Something went wrong. Try again.');
+    return out || {};
+  }
+
+  async function accessToken() {
+    try {
+      const s = await sb().auth.getSession();
+      return (s.data && s.data.session && s.data.session.access_token) || '';
+    } catch { return ''; }
+  }
+
+  async function adminHeaders() {
+    const t = await accessToken();
+    if (!t) throw new Error('Log in again to do that.');
+    return { authorization: `Bearer ${t}` };
+  }
+
+  const chunks = (list, size) => {
+    const out = [];
+    for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+    return out;
+  };
+
+  // Fill in the text and song of open notes from Cloudflare. Notes whose text is gone are dropped.
+  async function hydrate(list) {
+    if (!cloudOn()) return list;
+    const now = Date.now();
+    const open = list.filter(p => p.thought == null && !(p.unlockAt && p.unlockAt > now));
+    if (!open.length) return list;
+    const found = {};
+    const parts = await Promise.all(chunks(open.map(p => p.id), 50)
+      .map(ids => cloud('/notes/batch', { method: 'POST', body: { ids } })));
+    parts.forEach(r => Object.assign(found, r.notes || {}));
+    const gone = new Set();
+    for (const p of open) {
+      const n = found[p.id];
+      if (!n) gone.add(p.id);
+      else if (!n.sealed) { p.thought = n.thought; p.song = n.song; p.songMeta = n.song_meta || null; }
+    }
+    return gone.size ? list.filter(p => !gone.has(p.id)) : list;
+  }
+
+  // Admin only: the full text of notes, sealed or not. Returns { id: { thought, song, song_meta } }.
+  async function adminTexts(ids) {
+    const out = {};
+    if (!cloudOn() || !ids.length) return out;
+    const headers = await adminHeaders();
+    const parts = await Promise.all(chunks(ids, 50)
+      .map(part => cloud('/admin/notes', { method: 'POST', body: { ids: part }, headers })));
+    parts.forEach(r => Object.assign(out, r.notes || {}));
+    return out;
+  }
+
+  // Admin only: remove the stored text of notes in Cloudflare.
+  async function purgeText(ids) {
+    if (!cloudOn() || !ids.length) return;
+    const headers = await adminHeaders();
+    for (const part of chunks(ids, 200)) await cloud('/notes/delete', { method: 'POST', body: { ids: part }, headers });
   }
 
 
@@ -296,7 +376,7 @@
       }
       const mine = mineMap();
       const rows = check(await db.rpc('list_notes', { q: String(query || '').trim() }));
-      return (rows || []).map(r => fromRow(r, mine));
+      return hydrate((rows || []).map(r => fromRow(r, mine)));
     },
 
     // One note by id (the full-note page). Sealed notes come back with their text withheld.
@@ -304,17 +384,18 @@
       const db = sb();
       if (!db) return posts.find(p => p.id === id) || null;
       const mine = mineMap();
-      let rows;
+      let one = null;
       try {
-        rows = check(await db.rpc('get_note', { note_id: id }));
+        const rows = check(await db.rpc('get_note', { note_id: id }));
+        const r = Array.isArray(rows) ? rows[0] : rows;
+        one = r ? fromRow(r, mine) : null;
       } catch {
         // get_note isn't installed yet: fall back to the latest notes.
         const all = check(await db.rpc('list_notes', { q: '' }));
         const hit = (all || []).find(r => r.id === id);
-        return hit ? fromRow(hit, mine) : null;
+        one = hit ? fromRow(hit, mine) : null;
       }
-      const r = Array.isArray(rows) ? rows[0] : rows;
-      return r ? fromRow(r, mine) : null;
+      return one ? ((await hydrate([one]))[0] || null) : null;
     },
 
     async names() {
@@ -337,15 +418,28 @@
       const db = sb();
       if (!db) { posts.push({ ...post, mine: true }); persist(); return; }
       const key = randomHex(24);
+      const toCloud = cloudOn();
       check(await db.from('notes').insert({
         id: post.id,
         to_name: post.to,
-        thought: post.thought,
-        song: post.song,
-        song_meta: post.songMeta,
+        thought: toCloud ? null : post.thought,
+        song: toCloud ? null : post.song,
+        song_meta: toCloud ? null : post.songMeta,
         unlock_at: post.unlockAt ? new Date(post.unlockAt).toISOString() : null,
         delete_key: key
       }));
+      if (toCloud) {
+        try {
+          await cloud('/notes', {
+            method: 'POST',
+            body: { id: post.id, thought: post.thought, song: post.song, song_meta: post.songMeta || null, delete_key: key }
+          });
+        } catch (e) {
+          // The text didn't save: take the index row back so no empty note is left behind.
+          try { await db.rpc('delete_own_note', { note_id: post.id, key }); } catch { /* hidden until it has text */ }
+          throw e;
+        }
+      }
       const m = mineMap();
       m[post.id] = { key, unlockAt: post.unlockAt || null };
       saveMine(m);
@@ -356,6 +450,7 @@
       const db = sb();
       if (!db) { posts = posts.filter(p => p.id !== post.id); persist(); return; }
       if (asAdmin) {
+        await purgeText([post.id]);
         const rows = check(await db.from('notes').delete().eq('id', post.id).select('id'));
         if (!rows || !rows.length) throw new Error('Not allowed, or the note is already gone.');
         return;
@@ -363,10 +458,27 @@
       const m = mineMap();
       const entry = m[post.id];
       if (!entry) throw new Error('Only the person who wrote this note can delete it.');
+      if (cloudOn()) {
+        await cloud(`/notes/${encodeURIComponent(post.id)}`, { method: 'DELETE', headers: { 'x-delete-key': entry.key } });
+      }
       const removed = check(await db.rpc('delete_own_note', { note_id: post.id, key: entry.key }));
       delete m[post.id];
       saveMine(m);
       if (removed === false) throw new Error('That note is already gone.');
+    },
+
+    // Admin only: delete several notes. Returns the ids that were removed.
+    async removeMany(ids) {
+      const db = sb();
+      if (!db) {
+        const gone = new Set(ids);
+        posts = posts.filter(p => !gone.has(p.id));
+        persist();
+        return [...gone];
+      }
+      await purgeText(ids);
+      const rows = check(await db.from('notes').delete().in('id', ids).select('id'));
+      return (rows || []).map(r => r.id);
     },
 
     async mineSummary() {
@@ -386,8 +498,24 @@
         .select('id,to_name,thought,song,created_at,unlock_at')
         .order('created_at', { ascending: false })
         .range(offset, offset + limit - 1));
-      return (rows || []).map(r => fromRow(r, {}));
+      const list = (rows || []).map(r => fromRow(r, {}));
+      if (!cloudOn()) return list;
+      const need = list.filter(p => p.thought == null);
+      const texts = await adminTexts(need.map(p => p.id));
+      need.forEach(p => {
+        const n = texts[p.id];
+        p.thought = n ? n.thought : '(text missing)';
+        p.song = n ? n.song : '';
+        p.songMeta = n ? (n.song_meta || null) : null;
+      });
+      return list;
     },
+
+    // Admin only: the full text of notes by id (used for report previews).
+    adminTexts,
+
+    // Admin only: remove the stored text of notes in Cloudflare before their rows are deleted.
+    purgeNoteText: purgeText,
 
     /* ----- Discover ----- */
 
@@ -396,14 +524,16 @@
       const db = sb();
       if (!db) return shuffled(posts, seed).slice(offset, offset + limit);
       const mine = mineMap();
+      let list;
       try {
         const rows = check(await db.rpc('discover_notes', { seed: String(seed), lim: limit, off: offset }));
-        return (rows || []).map(r => fromRow(r, mine));
+        list = (rows || []).map(r => fromRow(r, mine));
       } catch {
         // discover_notes isn't installed yet: shuffle the latest notes in the browser instead.
         const all = check(await db.rpc('list_notes', { q: '' }));
-        return shuffled((all || []).map(r => fromRow(r, mine)), seed).slice(offset, offset + limit);
+        list = shuffled((all || []).map(r => fromRow(r, mine)), seed).slice(offset, offset + limit);
       }
+      return hydrate(list);
     },
 
     // Notes for the names the person stalks, newest first.
@@ -413,7 +543,7 @@
       if (!remoteUser()) return newest(posts.filter(p => stalked.has(norm(p.to)))).slice(offset, offset + limit);
       const mine = mineMap();
       const rows = check(await sb().rpc('stalking_notes', { lim: limit, off: offset }));
-      return (rows || []).map(r => fromRow(r, mine));
+      return hydrate((rows || []).map(r => fromRow(r, mine)));
     },
 
     // Names with the most notes: the "who to stalk" strip.
@@ -590,14 +720,16 @@
         return posts.filter(p => !isSealed(p)).sort((a, b) => score(b) - score(a) || b.createdAt - a.createdAt).slice(offset, offset + limit);
       }
       const mine = mineMap();
+      let list;
       try {
         const rows = check(await db.rpc('popular_notes', { lim: limit, off: offset }));
-        return (rows || []).map(r => fromRow(r, mine));
+        list = (rows || []).map(r => fromRow(r, mine));
       } catch {
         // popular_notes isn't installed yet: fall back to the newest notes.
         const all = check(await db.rpc('list_notes', { q: '' }));
-        return (all || []).map(r => fromRow(r, mine)).slice(offset, offset + limit);
+        list = (all || []).map(r => fromRow(r, mine)).slice(offset, offset + limit);
       }
+      return hydrate(list);
     },
 
     engagement(id) {

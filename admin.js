@@ -107,8 +107,12 @@
 
     async function resolve(r, del) {
       err.textContent = '';
-      try { await rpc('admin_resolve_reports', { p_type: r.target_type, p_id: r.target_id, p_delete: del }); await refresh(); }
-      catch (e) { fail(err, e); }
+      try {
+        // A deleted note's text also lives in Cloudflare: remove it there first.
+        if (del && r.target_type === 'note') await data.purgeNoteText([r.target_id]);
+        await rpc('admin_resolve_reports', { p_type: r.target_type, p_id: r.target_id, p_delete: del });
+        await refresh();
+      } catch (e) { fail(err, e); }
     }
 
     function row(r) {
@@ -131,6 +135,14 @@
 
     async function refresh() {
       const rows = await rpc('admin_list_reports');
+      // Note text is stored in Cloudflare, so reported notes arrive without a preview: fetch it.
+      const need = rows.filter(r => r.target_type === 'note' && !r.preview);
+      if (need.length) {
+        try {
+          const texts = await data.adminTexts(need.map(r => r.target_id));
+          need.forEach(r => { const n = texts[r.target_id]; if (n && n.thought) r.preview = String(n.thought).slice(0, 280); });
+        } catch { /* show the reports without a preview */ }
+      }
       list.replaceChildren(...rows.map(row));
       if (!rows.length) list.append(h('li', { class: 'empty' }, h('p', {}, 'No open reports. Nice and quiet.')));
     }
@@ -197,10 +209,7 @@
       if (!confirm(`Delete ${picked.size} selected note(s)? This can’t be undone.`)) return;
       delSel.disabled = true; err.textContent = '';
       try {
-        const ids = [...picked];
-        const { data: gone, error } = await db().from('notes').delete().in('id', ids).select('id');
-        if (error) throw new Error(error.message);
-        const removed = new Set((gone || []).map(r => r.id));
+        const removed = new Set(await data.removeMany([...picked]));
         rows = rows.filter(p => !removed.has(p.id));
         picked.clear();
         paint();
