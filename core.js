@@ -856,7 +856,7 @@
     const audio = new Audio(src);
     basic = { key, audio, btn };
     audio.addEventListener('ended', () => btn.classList.remove('is-open'));
-    audio.addEventListener('error', () => { btn.classList.remove('is-open'); toast('This song couldn’t be played. Try another.'); });
+    audio.addEventListener('error', () => { btn.classList.remove('is-open'); toast('This couldn’t be played here. Tap Open to listen.'); });
     audio.play().then(() => btn.classList.add('is-open')).catch(() => toast('Tap the play button again to start the song.'));
   }
 
@@ -894,19 +894,17 @@
         queueMicrotask(() => { if (window.HTPlayer) window.HTPlayer.autoplay(t); });
       }
     } else if (song.kind === 'audio') {
+      // Voice messages get a real audio player right on the card: play, scrub bar and time.
       title = song.label;
-      source = 'Tap to listen';
-      const key = song.src;
-      const btn = h('button', { type: 'button', class: 'play-btn', 'aria-label': `Play ${song.label}` });
-      const sync = () => {
-        if (!btn.isConnected) { document.removeEventListener('htplayer', sync); return; }
-        btn.classList.toggle('is-open', Boolean(window.HTPlayer && window.HTPlayer.isPlaying(key)));
-      };
-      document.addEventListener('htplayer', sync);
-      const t = { key, src: key, title: song.label, artist: 'Anonynote', art: '' };
-      btn.addEventListener('click', () => { if (window.HTPlayer) window.HTPlayer.toggle(t); else basicPlay(key, key, btn); });
-      action = btn;
-      if (autoplay) queueMicrotask(() => { if (window.HTPlayer) window.HTPlayer.autoplay(t); });
+      source = 'Press play to listen';
+      const audioEl = h('audio', { class: 'voice-audio', controls: '', preload: 'metadata', src: song.src });
+      audioEl.setAttribute('controls', '');
+      const note = h('p', { class: 'voice-note', hidden: true }, 'This recording couldn’t load here. Tap Open to listen.');
+      audioEl.addEventListener('error', () => { note.hidden = false; });
+      audioEl.addEventListener('play', () => { if (window.HTPlayer) window.HTPlayer.close(); });
+      playerSlot.append(h('div', { class: 'voice-wrap' }, audioEl, note));
+      action = h('a', { class: 'pill', href: song.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open');
+      if (autoplay) queueMicrotask(() => { audioEl.play().catch(() => {}); });
     } else if (song.kind === 'spotify' || song.kind === 'youtube' || song.kind === 'soundcloud' || song.kind === 'apple') {
       title = song.label;
       source = 'Plays in this note';
