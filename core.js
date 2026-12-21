@@ -229,13 +229,14 @@
 
   /* ---------- Cloudflare note storage ---------- */
 
-  const NOTES_API = String((window.HUSHTRACK_CONFIG || {}).notesApi || '').replace(/\/+$/, '');
-  const cloudOn = () => Boolean(NOTES_API) && Boolean(sb());
+  // config.js loads after this file, so the address is read when needed, not at load time.
+  const notesApi = () => String((window.HUSHTRACK_CONFIG || {}).notesApi || '').replace(/\/+$/, '');
+  const cloudOn = () => Boolean(notesApi()) && Boolean(sb());
 
   async function cloud(path, { method = 'GET', body, headers } = {}) {
     let res;
     try {
-      res = await fetch(NOTES_API + path, {
+      res = await fetch(notesApi() + path, {
         method,
         headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(headers || {}) },
         body: body ? JSON.stringify(body) : undefined
