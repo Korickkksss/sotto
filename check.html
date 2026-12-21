@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anonynote file check</title>
+<style>body{font:16px system-ui;background:#000;color:#eee;padding:1rem;max-width:34rem;margin:auto}li{margin:.4rem 0;list-style:none}.ok{color:#6c6}.bad{color:#f66;font-weight:700}code{color:#aaa}</style></head>
+<body><h1>File check</h1><p>Shows which files on this site are up to date. Screenshot this page if anything is red.</p><ul id="out"></ul>
+<script>
+const CHECKS=[['core.js',['ownProfile','basicPlay','isAdminUser']],['engage.js',['buildReport','reportError']],
+['discover.js',['paintTabs']],['discover.html',['v=20261221']],['search.html',['music.js']],['note.html',['music.js']],
+['player.js',['HTPlayer']],['music.js',['HTMusic']],['profile.js',['ownProfile']],['admin.js',['manage']],['shield.js',['selectstart']]];
+const out=document.getElementById('out');
+CHECKS.forEach(async([f,marks])=>{
+  const li=document.createElement('li');out.append(li);
+  try{
+    const r=await fetch(f+'?nocache='+Date.now(),{cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const t=await r.text();
+    const miss=marks.filter(m=>!t.includes(m));
+    li.innerHTML=miss.length?`<span class="bad">OLD or wrong: ${f}</span> <code>missing ${miss.join(', ')}</code>`:`<span class="ok">OK</span> ${f}`;
+  }catch(e){li.innerHTML=`<span class="bad">MISSING: ${f}</span> <code>${e.message}</code>`;}
+});
+</script></body></html>

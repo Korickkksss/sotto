@@ -6,7 +6,7 @@
 
   const H = window.Hushtrack;
   if (!H) return;
-  const { h, data, toast, stamp, whenText, REASONS } = H;
+  const { h, data, toast, stamp, whenText, REASONS, stalkButton } = H;
   // If core.js is an older copy than this file (a half-finished upload or a cached copy), say so.
   if (typeof data.report !== 'function' || typeof data.ownProfile !== 'function') {
     document.addEventListener('DOMContentLoaded', () => toast('Some site files are out of date. Re-upload every file, then hard refresh.'));
@@ -319,7 +319,7 @@
 
     function commentEl(c, replies) {
       const hue = (c.anon * 47) % 360;
-      const name = anonName(c.anon);
+      const name = c.username || anonName(c.anon);
       const items = () => {
         const out = [];
         if (c.mine || moderator) out.push({ label: 'Delete', icon: 'trash', danger: true, run: () => remove(c) });
@@ -341,7 +341,10 @@
           h('div', { class: 'cm-main' },
             h('div', { class: 'cm-head' },
               h('div', { class: 'cm-who' },
-                h('strong', {}, name), c.mine ? h('span', { class: 'cm-you' }, 'You') : null,
+                c.username
+                  ? h('a', { class: 'cm-name', href: `profile.html?u=${encodeURIComponent(c.username)}` }, h('strong', {}, name))
+                  : h('strong', {}, name),
+                c.mine ? h('span', { class: 'cm-you' }, 'You') : (c.username && stalkButton ? stalkButton(c.username) : null),
                 h('time', { class: 'cm-when', datetime: new Date(c.createdAt).toISOString(), title: new Date(c.createdAt).toLocaleString() }, whenText(c.createdAt))),
               menuButton('Comment options', items)),
             h('p', { class: 'cm-body' }, c.body),

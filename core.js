@@ -574,7 +574,7 @@
 
   const fromComment = r => ({
     id: r.id, parentId: r.parent_id || null, body: r.body, createdAt: ms(r.created_at),
-    score: Number(r.score) || 0, myVote: Number(r.my_vote) || 0, mine: Boolean(r.mine), anon: Number(r.anon) || 1
+    score: Number(r.score) || 0, myVote: Number(r.my_vote) || 0, mine: Boolean(r.mine), anon: Number(r.anon) || 1, username: r.username || ''
   });
 
   Object.assign(data, {
@@ -648,7 +648,7 @@
       return e.cm.filter(c => c.noteId === id).map(c => ({
         id: c.id, parentId: c.parentId || null, body: c.body, createdAt: c.createdAt,
         score: e.vt[c.id] || 0,
-        myVote: e.vt[c.id] || 0, mine: true, anon: 1
+        myVote: e.vt[c.id] || 0, mine: true, anon: 1, username: handleOf(me())
       }));
     },
 
@@ -834,6 +834,18 @@
     return { key: meta.preview, src: meta.preview };
   }
 
+  // Last-resort player so a song still plays even if player.js didn't load.
+  let basic = null;
+  function basicPlay(key, src, btn) {
+    if (basic && basic.key === key && !basic.audio.paused) { basic.audio.pause(); btn.classList.remove('is-open'); return; }
+    if (basic) { basic.audio.pause(); basic.btn.classList.remove('is-open'); }
+    const audio = new Audio(src);
+    basic = { key, audio, btn };
+    audio.addEventListener('ended', () => btn.classList.remove('is-open'));
+    audio.addEventListener('error', () => { btn.classList.remove('is-open'); toast('This song couldn’t be played. Try another.'); });
+    audio.play().then(() => btn.classList.add('is-open')).catch(() => toast('Tap the play button again to start the song.'));
+  }
+
   function songRow(song, meta, autoplay) {
     const playerSlot = h('div');
     let title;
@@ -858,6 +870,8 @@
       btn.addEventListener('click', () => {
         if (window.HTPlayer) {
           window.HTPlayer.toggle({ key: track.key, src: track.src, title: meta.title, artist: meta.artist, art: hasArt ? meta.art : '' });
+        } else {
+          basicPlay(track.key, track.src, btn);   // player.js missing or old: play right here instead
         }
       });
       action = btn;
@@ -918,7 +932,8 @@
         btn.replaceWith(link);
       };
       async function go(auto) {
-        if (busy || !window.HTPlayer) return;
+        if (busy) return;
+        if (!window.HTPlayer) { toast('The player didn’t load. Refresh the page.'); return; }
         if (found) return auto ? window.HTPlayer.autoplay(found) : window.HTPlayer.toggle(found);
         if (!window.HTMusic) return giveUp();
         busy = true;

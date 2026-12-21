@@ -1139,3 +1139,7 @@ a.drawer-user:hover { background: var(--soft); }
 .admin-fold > summary { cursor: pointer; font-weight: 600; padding: 0.3rem 0; }
 .play-btn.is-loading { opacity: 0.55; animation: pulse-load 0.9s ease-in-out infinite alternate; }
 @keyframes pulse-load { to { opacity: 0.25; } }
+
+.cm-name { color: inherit; text-decoration: none; }
+.cm-name:hover strong { text-decoration: underline; }
+.cm-who .stalk-btn { margin-left: 0.4rem; }

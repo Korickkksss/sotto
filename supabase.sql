@@ -621,9 +621,10 @@ begin
   return (select count(*) from public.note_views where note_id = p_note);
 end $$;
 
--- Comments for a note. "anon" numbers each commenter in order of first comment (1, 2, 3...).
+-- Comments for a note. Each comment shows its author's username; "anon" still numbers commenters per note.
+drop function if exists public.list_comments(uuid);
 create or replace function public.list_comments(p_note uuid)
-returns table (id uuid, parent_id uuid, body text, created_at timestamptz, score bigint, my_vote int, mine boolean, anon int)
+returns table (id uuid, parent_id uuid, body text, created_at timestamptz, score bigint, my_vote int, mine boolean, anon int, username text)
 language sql stable security definer set search_path = ''
 as $$
   with firsts as (
@@ -634,9 +635,11 @@ as $$
     coalesce((select sum(v.value) from public.comment_votes v where v.comment_id = c.id), 0)::bigint,
     coalesce((select v.value from public.comment_votes v where v.comment_id = c.id and v.user_id = auth.uid()), 0)::int,
     coalesce(c.user_id = auth.uid(), false),
-    f.n::int
+    f.n::int,
+    coalesce(nullif(btrim(u.raw_user_meta_data->>'username'), ''), split_part(u.email, '@', 1))
   from public.comments c
   join firsts f on f.user_id = c.user_id
+  left join auth.users u on u.id = c.user_id
   where c.note_id = p_note
     and exists (select 1 from public.notes n where n.id = p_note and (n.unlock_at is null or n.unlock_at <= now()))
   order by c.created_at, c.id
