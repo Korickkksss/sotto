@@ -23,6 +23,8 @@ create index if not exists notes_created_idx on public.notes (created_at desc);
 create table if not exists public.admins (
   user_id uuid primary key references auth.users (id) on delete cascade
 );
+-- 'owner' or 'admin'. Shown as a badge next to their name on comments.
+alter table public.admins add column if not exists role text not null default 'admin' check (role in ('owner', 'admin'));
 
 alter table public.notes  enable row level security;
 alter table public.admins enable row level security;
@@ -121,6 +123,8 @@ grant execute on function public.delete_own_note(uuid, text) to anon, authentica
 --   (Usernames map to username@sotto.app. No email is ever sent.)
 -- Then run this line (alone, in a new query):
 --
+-- Make the main account the owner (shows "Owner" on comments); other admins show "Admin":
+-- update public.admins set role = 'owner' where user_id = (select id from auth.users where email = 'koricks@sotto.app');
 -- insert into public.admins (user_id)
 -- select id from auth.users where email = 'koricks@sotto.app'
 -- on conflict do nothing;
@@ -624,7 +628,7 @@ end $$;
 -- Comments for a note. Each comment shows its author's username; "anon" still numbers commenters per note.
 drop function if exists public.list_comments(uuid);
 create or replace function public.list_comments(p_note uuid)
-returns table (id uuid, parent_id uuid, body text, created_at timestamptz, score bigint, my_vote int, mine boolean, anon int, username text)
+returns table (id uuid, parent_id uuid, body text, created_at timestamptz, score bigint, my_vote int, mine boolean, anon int, username text, role text)
 language sql stable security definer set search_path = ''
 as $$
   with firsts as (
@@ -636,7 +640,8 @@ as $$
     coalesce((select v.value from public.comment_votes v where v.comment_id = c.id and v.user_id = auth.uid()), 0)::int,
     coalesce(c.user_id = auth.uid(), false),
     f.n::int,
-    coalesce(nullif(btrim(u.raw_user_meta_data->>'username'), ''), split_part(u.email, '@', 1))
+    coalesce(nullif(btrim(u.raw_user_meta_data->>'username'), ''), split_part(u.email, '@', 1)),
+    (select a.role from public.admins a where a.user_id = c.user_id)
   from public.comments c
   join firsts f on f.user_id = c.user_id
   left join auth.users u on u.id = c.user_id

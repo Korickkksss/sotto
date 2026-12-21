@@ -344,6 +344,7 @@
                 c.username
                   ? h('a', { class: 'cm-name', href: `profile.html?u=${encodeURIComponent(c.username)}` }, h('strong', {}, name))
                   : h('strong', {}, name),
+                c.role ? h('span', { class: `cm-role ${c.role}`, title: c.role === 'owner' ? 'Owner of Anonynote' : 'Admin and moderator' }, c.role === 'owner' ? 'Owner' : 'Admin') : null,
                 c.mine ? h('span', { class: 'cm-you' }, 'You') : (c.username && stalkButton ? stalkButton(c.username) : null),
                 h('time', { class: 'cm-when', datetime: new Date(c.createdAt).toISOString(), title: new Date(c.createdAt).toLocaleString() }, whenText(c.createdAt))),
               menuButton('Comment options', items)),

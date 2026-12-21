@@ -574,7 +574,7 @@
 
   const fromComment = r => ({
     id: r.id, parentId: r.parent_id || null, body: r.body, createdAt: ms(r.created_at),
-    score: Number(r.score) || 0, myVote: Number(r.my_vote) || 0, mine: Boolean(r.mine), anon: Number(r.anon) || 1, username: r.username || ''
+    score: Number(r.score) || 0, myVote: Number(r.my_vote) || 0, mine: Boolean(r.mine), anon: Number(r.anon) || 1, username: r.username || '', role: r.role || ''
   });
 
   Object.assign(data, {

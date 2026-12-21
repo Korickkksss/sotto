@@ -30,8 +30,11 @@
     emit();
   }
 
-  function fail() {
-    artist.textContent = 'This song couldn’t be played. Try another.';
+  function fail(err) {
+    const code = audio.error ? audio.error.code : 0;
+    const why = code === 4 ? 'this browser or network blocked the audio' : code === 2 ? 'the network dropped' : err && err.name === 'NotAllowedError' ? 'tap play again' : 'unknown reason';
+    artist.textContent = `Couldn’t play this song (${why}).`;
+    if (window.Hushtrack && window.Hushtrack.toast) window.Hushtrack.toast(artist.textContent);
     paint();
   }
 
