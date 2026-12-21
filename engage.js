@@ -7,6 +7,11 @@
   const H = window.Hushtrack;
   if (!H) return;
   const { h, data, toast, stamp, whenText, REASONS } = H;
+  // If core.js is an older copy than this file (a half-finished upload or a cached copy), say so.
+  if (typeof data.report !== 'function' || typeof data.ownProfile !== 'function') {
+    document.addEventListener('DOMContentLoaded', () => toast('Some site files are out of date. Re-upload every file, then hard refresh.'));
+    return;
+  }
 
   /* ---------- Small helpers ---------- */
 
