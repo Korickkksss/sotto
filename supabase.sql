@@ -548,6 +548,20 @@ create table if not exists public.comment_votes (
   primary key (comment_id, user_id)
 );
 
+-- An older version of this project may already have a differently shaped "reports" table.
+-- Move it aside (kept as reports_legacy) so the new one can be created.
+do $$
+begin
+  if to_regclass('public.reports') is not null and not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'reports' and column_name = 'reporter'
+  ) then
+    drop index if exists public.reports_open_idx;
+    drop policy if exists "anyone can report" on public.reports;
+    alter table public.reports rename to reports_legacy;
+  end if;
+end $$;
+
 create table if not exists public.reports (
   id          uuid primary key default gen_random_uuid(),
   target_type text not null check (target_type in ('note', 'comment')),

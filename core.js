@@ -738,6 +738,20 @@
         };
       }
 
+      // Voice messages and audio files that play right in the note.
+      const vocaroo = (host === 'vocaroo.com' || host === 'voca.ro') && url.pathname.match(/\/([A-Za-z0-9]{6,})\/?$/);
+      if (vocaroo) return { kind: 'audio', label: 'Voice message', url: input, src: `https://media.vocaroo.com/mp3/${vocaroo[1]}` };
+      if (/\.(mp3|m4a|aac|ogg|oga|opus|wav|webm|flac)$/i.test(url.pathname)) {
+        return { kind: 'audio', label: /voice|vm|message/i.test(url.pathname) ? 'Voice message' : 'Audio clip', url: input, src: input };
+      }
+      if (host === 'soundcloud.com' || host.endsWith('.soundcloud.com')) {
+        return { kind: 'soundcloud', label: 'SoundCloud', url: input, height: 166,
+                 embed: `https://w.soundcloud.com/player/?url=${encodeURIComponent(input)}&auto_play=true` };
+      }
+      if (host === 'music.apple.com') {
+        return { kind: 'apple', label: 'Apple Music', url: input, height: 175, embed: `https://embed.music.apple.com${url.pathname}` };
+      }
+
       return { kind: 'link', label: host, url: input };
     }
 
@@ -879,7 +893,21 @@
         const t = { key: track.key, src: track.src, title: meta.title, artist: meta.artist, art: hasArt ? meta.art : '' };
         queueMicrotask(() => { if (window.HTPlayer) window.HTPlayer.autoplay(t); });
       }
-    } else if (song.kind === 'spotify' || song.kind === 'youtube') {
+    } else if (song.kind === 'audio') {
+      title = song.label;
+      source = 'Tap to listen';
+      const key = song.src;
+      const btn = h('button', { type: 'button', class: 'play-btn', 'aria-label': `Play ${song.label}` });
+      const sync = () => {
+        if (!btn.isConnected) { document.removeEventListener('htplayer', sync); return; }
+        btn.classList.toggle('is-open', Boolean(window.HTPlayer && window.HTPlayer.isPlaying(key)));
+      };
+      document.addEventListener('htplayer', sync);
+      const t = { key, src: key, title: song.label, artist: 'Anonynote', art: '' };
+      btn.addEventListener('click', () => { if (window.HTPlayer) window.HTPlayer.toggle(t); else basicPlay(key, key, btn); });
+      action = btn;
+      if (autoplay) queueMicrotask(() => { if (window.HTPlayer) window.HTPlayer.autoplay(t); });
+    } else if (song.kind === 'spotify' || song.kind === 'youtube' || song.kind === 'soundcloud' || song.kind === 'apple') {
       title = song.label;
       source = 'Plays in this note';
       const btn = h('button', { type: 'button', class: 'play-btn', 'aria-label': 'Play song', 'aria-expanded': 'false' });

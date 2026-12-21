@@ -22,7 +22,7 @@
   };
 
   function message(title, text, action) {
-    root.replaceChildren(h('h1', { class: 'page-title' }, title), h('p', { class: 'page-sub' }, text), action || null);
+    root.replaceChildren(h('h1', { class: 'page-title' }, title), h('p', { class: 'page-sub' }, text), ...(action ? [action] : []));
   }
 
   async function gate() {

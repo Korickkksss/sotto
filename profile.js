@@ -21,7 +21,7 @@
   const count = (value, label) => h('div', { class: 'count' }, h('b', {}, short(value)), h('span', {}, label));
 
   function message(title, text, action) {
-    root.replaceChildren(h('h1', { class: 'page-title' }, title), h('p', { class: 'page-sub' }, text), action || null);
+    root.replaceChildren(h('h1', { class: 'page-title' }, title), h('p', { class: 'page-sub' }, text), ...(action ? [action] : []));
   }
 
   async function copyLink(handle) {
@@ -219,7 +219,7 @@
           h('div', { class: 'profile-id' },
             h('h1', { class: 'page-title' }, name),
             h('p', { class: 'handle' }, `@${p.username}${since ? ` · joined ${since}` : ''}`))),
-        bioEl, counts, anthemCard(p), actions);
+        ...[bioEl, counts, anthemCard(p), actions].filter(Boolean));   // replaceChildren(null) would print "null"
     };
 
     const sections = h('div');
