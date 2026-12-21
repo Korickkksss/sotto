@@ -76,6 +76,9 @@
     if (/already registered|already exists/i.test(m)) return 'That username is taken. Pick another one.';
     if (/is invalid|invalid format|unable to validate email/i.test(m)) return 'That username isn’t allowed. Use letters and numbers, and start and end with one.';
     if (/rate limit|too many/i.test(m)) return 'Too many attempts. Wait a minute and try again.';
+    if (/database error/i.test(m)) return 'Sign up hit a database problem. The site owner needs to run the latest supabase.sql in Supabase (SQL Editor), then try again.';
+    if (/signups? (are )?(not allowed|disabled)/i.test(m)) return 'New sign ups are switched off in Supabase (Authentication > Sign In / Providers).';
+    if (/failed to fetch|networkerror|load failed/i.test(m)) return 'Couldn’t reach the server. Check your connection and try again.';
     if (/password/i.test(m) && /(short|least|weak)/i.test(m)) return 'Choose a longer password (8 characters or more).';
     return m || 'Something went wrong. Try again.';
   }
@@ -87,6 +90,8 @@
     window.HTAuth = {
     configured: Boolean(client),
     client,
+    // True for the local dev admin: it has no real Supabase session, so server-side features use local storage.
+    isLocal: () => Boolean(DEV && devName()),
     isAdmin,
     username,
     ready,

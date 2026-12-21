@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const { h, norm, ago, data, buildCard, isSealed, watchCountdowns } = window.Hushtrack;
+  const { h, norm, ago, data, buildCard, isSealed, watchCountdowns, stalkButton } = window.Hushtrack;
   const A = window.HTAuth;
 
   const form = document.getElementById('search-form');
@@ -11,6 +11,8 @@
   const summaryEl = document.getElementById('summary');
   const listEl = document.getElementById('results');
   const latestBtn = document.getElementById('latest');
+  const wanderLink = document.getElementById('wander');
+  const panelEl = document.getElementById('name-panel');
   const toastEl = document.getElementById('toast');
 
   const params = new URLSearchParams(window.location.search);
@@ -64,14 +66,15 @@
 
   const sig = p => [p.id, isSealed(p) ? 1 : 0, (p.thought || '').length, p.song, p.unlockAt, p.mine ? 1 : 0].join('|');
 
-  const onDelete = post => {
-    data.remove(post)
+  const onDelete = (post, asAdmin) => {
+    data.remove(post, asAdmin)
       .then(() => { dropCache(); return refresh(); })
       .catch(error => showToast(error.message));
   };
 
   function makeNode(post, index, quiet) {
-    const li = buildCard(post, { index, onDelete });
+    // On a single name's wall every card is for the same name: the header already has the Stalk button.
+    const li = buildCard(post, { index, onDelete, stalk: !hasQuery() });
     li.dataset.id = post.id;
     li.dataset.sig = sig(post);
     li.dataset.t = String(post.createdAt);
@@ -137,6 +140,29 @@
     }
   }
 
+  /* ---------- Who the name is: stats, profile link, Stalk ---------- */
+
+  let panelFor = '';
+  async function paintName() {
+    const name = query.trim();
+    const key = norm(name);
+    if (!key || key === 'everyone' || name.length > 24) { panelFor = ''; panelEl.hidden = true; panelEl.replaceChildren(); return; }
+    if (panelFor === key) return;   // already showing this name
+    panelFor = key;
+    const stats = await data.nameStats(name);
+    if (panelFor !== key || !stats) { if (!stats) { panelEl.hidden = true; } return; }
+    const parts = [
+      `${Number(stats.notes).toLocaleString('en-US')} ${Number(stats.notes) === 1 ? 'note' : 'notes'}`,
+      `${Number(stats.stalkers).toLocaleString('en-US')} ${Number(stats.stalkers) === 1 ? 'stalker' : 'stalkers'}`
+    ];
+    panelEl.replaceChildren(
+      h('p', { class: 'name-stats' }, parts.join(' · ')),
+      h('div', { class: 'name-actions' },
+        stats.is_account ? h('a', { class: 'btn-sm outline', href: `profile.html?u=${encodeURIComponent(key)}` }, 'View profile') : null,
+        stalkButton(name, { big: true })));
+    panelEl.hidden = false;
+  }
+
   /* ---------- Loading ---------- */
 
   let seq = 0;
@@ -145,6 +171,8 @@
     const mine = ++seq;
     syncUrl();
     latestBtn.hidden = !hasQuery();
+    wanderLink.hidden = hasQuery();
+    paintName();
 
     const cached = readCache();
     if (cached) { summaryEl.textContent = ''; paintFresh(cached); titleEl.textContent = hasQuery() ? `Notes for ${query}` : 'Latest notes'; }

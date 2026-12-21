@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const { h, data, buildCard, watchCountdowns, isSealed: isSealedPost } = window.Hushtrack;
+  const { h, data, buildCard, watchCountdowns } = window.Hushtrack;
   const A = window.HTAuth;
   const root = document.getElementById('note');
   const back = document.getElementById('back');
@@ -36,13 +36,12 @@
     }
     if (!post) return message('This note isn’t here any more.', 'Browse notes', 'search.html');
 
-    const onDelete = p => data.remove(p).then(() => { window.location.replace('search.html'); })
+    const onDelete = (p, asAdmin) => data.remove(p, asAdmin).then(() => { window.location.replace('search.html'); })
       .catch(error => { alert(error.message); });
     const card = buildCard(post, { full: true, onDelete, autoplay: quiet !== true });
     if (quiet === true) card.classList.add('quiet');
     shown = sigOf(post);
     root.replaceChildren(card);
-    if (window.HTVoice && !isSealedPost(post)) window.HTVoice.mountOnNote(card, post, { onPlay: () => { if (window.HTPlayer) window.HTPlayer.pause(); } });
     document.title = `Anonynote: a note for ${post.to}`;
   }
 

@@ -95,6 +95,19 @@
     });
   }
 
+  // "Dec 21, 3:42 PM" (the year is added for older notes). Used for every post and comment time.
+  function stamp(ts) {
+    const d = new Date(ts);
+    const opts = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
+    if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+    return d.toLocaleString([], opts);
+  }
+
+  // The exact date and time, plus "2h ago" while it is recent.
+  function whenText(ts) {
+    return Date.now() - ts < 30 * 86400000 ? `${stamp(ts)} · ${ago(ts)}` : stamp(ts);
+  }
+
   function toLocalInput(date) {
     const pad = n => String(n).padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
@@ -200,8 +213,76 @@
   }
 
   function check(res) {
-    if (res.error) throw new Error(res.error.message || 'Something went wrong. Try again.');
+    if (res.error) {
+      const e = res.error;
+      if (e.code === 'PGRST202' || /could not find the function/i.test(e.message || '')) {
+        throw new Error('This feature needs the latest supabase.sql. Run it in the Supabase SQL Editor.');
+      }
+      throw new Error(e.message || 'Something went wrong. Try again.');
+    }
     return res.data;
+  }
+
+
+  /* ---------- Stalking and profiles ----------
+     Signed in with Supabase: stored in the database (see supabase.sql, section 7).
+     Otherwise (no Supabase, or the local dev admin): stored in this browser. */
+
+  const STALKS_KEY = 'sotto.stalks';       // [{ target, label, at }]
+  const PROFILE_KEY = 'sotto.profile';     // the local profile
+  const A = () => window.HTAuth || null;
+  const me = () => { const a = A(); return a ? a.user() : null; };
+  const remoteUser = () => Boolean(sb() && me() && !(A() && A().isLocal && A().isLocal()));
+  const readJson = (key, fallback) => { try { return JSON.parse(store.get(key) || 'null') ?? fallback; } catch { return fallback; } };
+  const handleOf = u => (A() && u ? A().username(u).toLowerCase() : '');
+
+  const localStalks = () => readJson(STALKS_KEY, []).filter(x => x && x.target);
+  let stalkCache = null;   // Promise<Set<string>> of lowercase names the person stalks
+
+  function loadStalkSet() {
+    if (!stalkCache) {
+      stalkCache = (async () => {
+        const a = A();
+        if (a) { try { await a.ready; } catch { /* ignore */ } }
+        if (!me()) return new Set();
+        if (!remoteUser()) return new Set(localStalks().map(x => x.target));
+        try {
+          const rows = check(await sb().rpc('my_stalks'));
+          return new Set((rows || []).map(r => r.target));
+        } catch { return new Set(); }
+      })();
+    }
+    return stalkCache;
+  }
+  // A different person signed in or out: forget what we knew about who is stalked.
+  document.addEventListener('DOMContentLoaded', () => {
+    const a = A();
+    if (a) a.onChange(() => { stalkCache = null; document.dispatchEvent(new Event('htstalkreset')); });
+  });
+
+  // Same shuffle on every call for one seed, so paging a feed never repeats or skips.
+  const hashStr = str => { let x = 2166136261; for (let i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; };
+  const shuffled = (list, seed) => [...list].sort((a, b) => hashStr(String(a.id) + seed) - hashStr(String(b.id) + seed));
+
+  function localNameStats(name) {
+    const t = norm(name);
+    return {
+      name: t, notes: posts.filter(p => norm(p.to) === t).length,
+      stalkers: localStalks().some(x => x.target === t) ? 1 : 0,
+      is_account: false, am_stalking: localStalks().some(x => x.target === t)
+    };
+  }
+
+  function localProfile() {
+    const u = me();
+    const saved = readJson(PROFILE_KEY, {});
+    return {
+      found: Boolean(u), is_me: true, username: handleOf(u), display_name: u ? A().displayName(u) : '',
+      since: u && u.created_at, bio: saved.bio || '', avatar: saved.avatar || '',
+      anthem: saved.anthem || null, anthem_meta: saved.anthem_meta || null, show_notes: saved.show_notes !== false,
+      notes: posts.filter(p => norm(p.to) === handleOf(u)).length,
+      stalkers: 0, stalking: localStalks().length, am_stalking: false
+    };
   }
 
   const data = {
@@ -277,7 +358,6 @@
       if (asAdmin) {
         const rows = check(await db.from('notes').delete().eq('id', post.id).select('id'));
         if (!rows || !rows.length) throw new Error('Not allowed, or the note is already gone.');
-        data.voiceCleanup();
         return;
       }
       const m = mineMap();
@@ -286,23 +366,7 @@
       const removed = check(await db.rpc('delete_own_note', { note_id: post.id, key: entry.key }));
       delete m[post.id];
       saveMine(m);
-      data.voiceCleanup();
       if (removed === false) throw new Error('That note is already gone.');
-    },
-
-    // The author's secret delete key for a note written in this browser (or null).
-    mineKey(id) { const e = mineMap()[id]; return e && e.key ? e.key : null; },
-
-    // Deleting a note also deletes its voice row in the database; this asks the server to remove the
-    // audio file from R2. Fire-and-forget: the cleanup queue is retried on the next call.
-    voiceCleanup() {
-      const cfg = window.HUSHTRACK_CONFIG || {};
-      if (!sb() || !cfg.supabaseUrl) return;
-      try {
-        fetch(`${cfg.supabaseUrl}/functions/v1/voice-cleanup`, {
-          method: 'POST', headers: { apikey: cfg.supabaseAnonKey, 'Content-Type': 'application/json' }, body: '{}', keepalive: true
-        }).catch(() => {});
-      } catch { /* optional */ }
     },
 
     async mineSummary() {
@@ -323,8 +387,314 @@
         .order('created_at', { ascending: false })
         .range(offset, offset + limit - 1));
       return (rows || []).map(r => fromRow(r, {}));
+    },
+
+    /* ----- Discover ----- */
+
+    // Every note in a random order that stays fixed for one seed (see discover_notes in supabase.sql).
+    async discover(seed, offset, limit) {
+      const db = sb();
+      if (!db) return shuffled(posts, seed).slice(offset, offset + limit);
+      const mine = mineMap();
+      try {
+        const rows = check(await db.rpc('discover_notes', { seed: String(seed), lim: limit, off: offset }));
+        return (rows || []).map(r => fromRow(r, mine));
+      } catch {
+        // discover_notes isn't installed yet: shuffle the latest notes in the browser instead.
+        const all = check(await db.rpc('list_notes', { q: '' }));
+        return shuffled((all || []).map(r => fromRow(r, mine)), seed).slice(offset, offset + limit);
+      }
+    },
+
+    // Notes for the names the person stalks, newest first.
+    async stalkingFeed(offset, limit) {
+      const stalked = await loadStalkSet();
+      if (!stalked.size) return [];
+      if (!remoteUser()) return newest(posts.filter(p => stalked.has(norm(p.to)))).slice(offset, offset + limit);
+      const mine = mineMap();
+      const rows = check(await sb().rpc('stalking_notes', { lim: limit, off: offset }));
+      return (rows || []).map(r => fromRow(r, mine));
+    },
+
+    // Names with the most notes: the "who to stalk" strip.
+    async popularNames(limit) {
+      const db = sb();
+      if (!db) {
+        const seen = new Map();
+        posts.forEach(p => {
+          const k = norm(p.to);
+          if (!k || k === 'everyone') return;
+          const cur = seen.get(k) || { to_name: String(p.to).trim(), notes: 0, stalkers: 0, is_account: false };
+          cur.notes += 1;
+          seen.set(k, cur);
+        });
+        return [...seen.values()].sort((a, b) => b.notes - a.notes).slice(0, limit);
+      }
+      try { return check(await db.rpc('popular_names', { lim: limit })) || []; } catch { return []; }
+    },
+
+    /* ----- Stalking ----- */
+
+    stalkSet: loadStalkSet,
+
+    async stalk(name) {
+      const label = String(name || '').trim().slice(0, 24);
+      const target = norm(label);
+      if (!target || target === 'everyone') throw new Error('That name can’t be stalked.');
+      if (target === handleOf(me())) throw new Error('You can’t stalk yourself.');
+      if (remoteUser()) {
+        check(await sb().rpc('stalk', { who: label }));
+      } else {
+        const list = localStalks();
+        if (!list.some(x => x.target === target)) { list.unshift({ target, label, at: Date.now() }); store.set(STALKS_KEY, JSON.stringify(list.slice(0, 200))); }
+      }
+      (await loadStalkSet()).add(target);
+      document.dispatchEvent(new CustomEvent('htstalk', { detail: { target, on: true } }));
+    },
+
+    async unstalk(name) {
+      const target = norm(name);
+      if (remoteUser()) check(await sb().rpc('unstalk', { who: String(name || '') }));
+      else store.set(STALKS_KEY, JSON.stringify(localStalks().filter(x => x.target !== target)));
+      (await loadStalkSet()).delete(target);
+      document.dispatchEvent(new CustomEvent('htstalk', { detail: { target, on: false } }));
+    },
+
+    // The list on your own profile.
+    async myStalks() {
+      if (!me()) return [];
+      if (!remoteUser()) {
+        return localStalks().map(x => ({
+          target: x.target, label: x.label, created_at: new Date(x.at || Date.now()).toISOString(),
+          notes: posts.filter(p => norm(p.to) === x.target).length, is_account: false
+        }));
+      }
+      return check(await sb().rpc('my_stalks')) || [];
+    },
+
+    // Notes, stalkers and whether the name is an account (the wall header).
+    async nameStats(name) {
+      if (!sb()) return localNameStats(name);
+      try { return check(await sb().rpc('name_stats', { q: String(name || '') })) || localNameStats(name); } catch { return null; }
+    },
+
+    /* ----- Profiles ----- */
+
+    async profile(handle) {
+      const h = norm(handle);
+      if (!sb()) return h && h === handleOf(me()) ? localProfile() : { found: false };
+      if (h && h === handleOf(me()) && !remoteUser()) return localProfile();
+      return check(await sb().rpc('get_profile', { handle: h })) || { found: false };
+    },
+
+    // Your own profile (created on first use).
+    async ownProfile() {
+      if (!remoteUser()) return localProfile();
+      const mine = check(await sb().rpc('ensure_profile'));
+      // Counts and dates come from the public lookup.
+      const pub = check(await sb().rpc('get_profile', { handle: mine.username })) || {};
+      return { ...pub, ...mine, is_me: true };
+    },
+
+    async saveProfile(p) {
+      if (!remoteUser()) {
+        store.set(PROFILE_KEY, JSON.stringify({
+          bio: p.bio, avatar: p.avatar, anthem: p.anthem || null, anthem_meta: p.anthemMeta || null, show_notes: p.showNotes
+        }));
+        return;
+      }
+      check(await sb().rpc('set_profile', {
+        new_bio: p.bio, new_avatar: p.avatar, new_anthem: p.anthem || '',
+        new_anthem_meta: p.anthem ? (p.anthemMeta || null) : null, new_show_notes: p.showNotes
+      }));
     }
   };
+
+  /* ---------- Reactions, comments, views, reports, Popular ----------
+     Connected to Supabase these call the functions in supabase.sql (section 8) and need an account.
+     Without Supabase everything is kept in this browser so the site still works for testing. */
+
+  const ENGAGE_KEY = 'anonynote.engage';   // { rx, cm, vt, vw, rp }
+  const DEVICE_KEY = 'anonynote.device';
+  const VIEWED_KEY = 'anonynote.viewed';
+  const REASONS = [
+    ['spam', 'Spam or scam'], ['harassment', 'Harassment or bullying'], ['hate', 'Hate or discrimination'],
+    ['self_harm', 'Self-harm or danger'], ['sexual', 'Sexual content'], ['other', 'Something else']
+  ];
+
+  const localEngage = () => {
+    const e = readJson(ENGAGE_KEY, {}) || {};
+    return { rx: e.rx || {}, cm: Array.isArray(e.cm) ? e.cm : [], vt: e.vt || {}, vw: e.vw || {}, rp: Array.isArray(e.rp) ? e.rp : [] };
+  };
+  const saveEngage = e => store.set(ENGAGE_KEY, JSON.stringify(e));
+
+  function deviceId() {
+    let id = store.get(DEVICE_KEY);
+    if (!id || id.length < 8) { id = randomHex(16); store.set(DEVICE_KEY, id); }
+    return id;
+  }
+
+  // Signed-out people can read counts, but reacting, commenting and reporting need an account.
+  function needLogin(what) {
+    if (sb() && !remoteUser()) throw Object.assign(new Error(`Log in to ${what}.`), { needsLogin: true });
+  }
+
+  const emptyCounts = () => ({ hearts: 0, likes: 0, comments: 0, views: 0, myHeart: false, myLike: false });
+
+  function localCounts(id) {
+    const e = localEngage();
+    const r = e.rx[id] || {};
+    return {
+      hearts: r.heart ? 1 : 0, likes: r.like ? 1 : 0, myHeart: Boolean(r.heart), myLike: Boolean(r.like),
+      comments: e.cm.filter(c => c.noteId === id).length, views: Number(e.vw[id]) || 0
+    };
+  }
+
+  // Cards ask for their counts one by one; this sends one request for all the cards on screen.
+  const wanted = new Map();
+  let wantTimer = 0;
+
+  async function flushEngagement() {
+    wantTimer = 0;
+    const batch = [...wanted.entries()];
+    wanted.clear();
+    for (let i = 0; i < batch.length; i += 60) {
+      const chunk = batch.slice(i, i + 60);
+      let byId = new Map();
+      try {
+        const rows = check(await sb().rpc('note_engagement', { ids: chunk.map(([id]) => id) }));
+        byId = new Map((rows || []).map(r => [String(r.note_id), {
+          hearts: Number(r.hearts), likes: Number(r.likes), comments: Number(r.comments), views: Number(r.views),
+          myHeart: Boolean(r.my_heart), myLike: Boolean(r.my_like)
+        }]));
+      } catch { /* the SQL isn't installed yet: show zeros */ }
+      chunk.forEach(([id, waiting]) => waiting.forEach(done => done(byId.get(id) || emptyCounts())));
+    }
+  }
+
+  const fromComment = r => ({
+    id: r.id, parentId: r.parent_id || null, body: r.body, createdAt: ms(r.created_at),
+    score: Number(r.score) || 0, myVote: Number(r.my_vote) || 0, mine: Boolean(r.mine), anon: Number(r.anon) || 1
+  });
+
+  Object.assign(data, {
+    // Connected to Supabase, reacting and commenting need an account. Offline it is always open.
+    canInteract: () => !sb() || remoteUser(),
+    isAdminUser: async () => { const a = A(); try { return Boolean(a && await a.isAdmin()); } catch { return false; } },
+
+    // The Popular feed: most reacted to, commented on and viewed first.
+    async popular(offset, limit) {
+      const db = sb();
+      const score = p => { const c = localCounts(p.id); return c.hearts * 3 + c.likes * 3 + c.comments * 4 + c.views; };
+      if (!db) {
+        return posts.filter(p => !isSealed(p)).sort((a, b) => score(b) - score(a) || b.createdAt - a.createdAt).slice(offset, offset + limit);
+      }
+      const mine = mineMap();
+      try {
+        const rows = check(await db.rpc('popular_notes', { lim: limit, off: offset }));
+        return (rows || []).map(r => fromRow(r, mine));
+      } catch {
+        // popular_notes isn't installed yet: fall back to the newest notes.
+        const all = check(await db.rpc('list_notes', { q: '' }));
+        return (all || []).map(r => fromRow(r, mine)).slice(offset, offset + limit);
+      }
+    },
+
+    engagement(id) {
+      id = String(id);
+      if (!sb()) return Promise.resolve(localCounts(id));
+      return new Promise(resolve => {
+        const waiting = wanted.get(id) || [];
+        waiting.push(resolve);
+        wanted.set(id, waiting);
+        if (!wantTimer) wantTimer = setTimeout(flushEngagement, 30);
+      });
+    },
+
+    async react(id, kind) {
+      needLogin('react');
+      if (sb()) {
+        const r = check(await sb().rpc('toggle_reaction', { p_note: id, p_kind: kind }));
+        return { on: Boolean(r.on), hearts: Number(r.hearts), likes: Number(r.likes) };
+      }
+      const e = localEngage();
+      const cur = e.rx[id] || {};
+      cur[kind] = !cur[kind];
+      e.rx[id] = cur;
+      saveEngage(e);
+      return { on: cur[kind], hearts: cur.heart ? 1 : 0, likes: cur.like ? 1 : 0 };
+    },
+
+    // Counts one view per person per note. Returns the new total, or null when it was already counted.
+    async recordView(id) {
+      id = String(id);
+      let seen = readJson(VIEWED_KEY, []);
+      if (!Array.isArray(seen)) seen = [];
+      if (seen.includes(id)) return null;
+      seen.push(id);
+      store.set(VIEWED_KEY, JSON.stringify(seen.slice(-500)));
+      if (sb()) {
+        try { return Number(check(await sb().rpc('record_view', { p_note: id, p_viewer: deviceId() }))); } catch { return null; }
+      }
+      const e = localEngage();
+      e.vw[id] = (Number(e.vw[id]) || 0) + 1;
+      saveEngage(e);
+      return e.vw[id];
+    },
+
+    async comments(id) {
+      if (sb()) return (check(await sb().rpc('list_comments', { p_note: id })) || []).map(fromComment);
+      const e = localEngage();
+      return e.cm.filter(c => c.noteId === id).map(c => ({
+        id: c.id, parentId: c.parentId || null, body: c.body, createdAt: c.createdAt,
+        score: e.vt[c.id] || 0,
+        myVote: e.vt[c.id] || 0, mine: true, anon: 1
+      }));
+    },
+
+    async addComment(id, body, parentId) {
+      needLogin('comment');
+      const text = String(body || '').trim();
+      if (!text) throw new Error('Write something first.');
+      if (text.length > 500) throw new Error('Comments can be up to 500 characters.');
+      if (sb()) return check(await sb().rpc('add_comment', { p_note: id, p_body: text, p_parent: parentId || null }));
+      const e = localEngage();
+      const top = parentId ? (e.cm.find(c => c.id === parentId) || {}) : {};
+      const comment = { id: newId(), noteId: id, parentId: parentId ? (top.parentId || top.id) : null, body: text, createdAt: Date.now() };
+      e.cm.push(comment);
+      saveEngage(e);
+      return comment.id;
+    },
+
+    async voteComment(commentId, value) {
+      needLogin('vote');
+      if (sb()) {
+        const r = check(await sb().rpc('vote_comment', { p_comment: commentId, p_value: value }));
+        return { score: Number(r.score) || 0, myVote: Number(r.my_vote) || 0 };
+      }
+      const e = localEngage();
+      if (e.vt[commentId] === value) delete e.vt[commentId]; else e.vt[commentId] = value;
+      saveEngage(e);
+      return { score: e.vt[commentId] || 0, myVote: e.vt[commentId] || 0 };
+    },
+
+    async deleteComment(commentId) {
+      if (sb()) { check(await sb().rpc('delete_comment', { p_comment: commentId })); return; }
+      const e = localEngage();
+      const gone = new Set([commentId, ...e.cm.filter(c => c.parentId === commentId).map(c => c.id)]);
+      e.cm = e.cm.filter(c => !gone.has(c.id));
+      saveEngage(e);
+    },
+
+    async report(type, id, reason, details) {
+      needLogin('report');
+      if (sb()) { check(await sb().rpc('report_content', { p_type: type, p_id: id, p_reason: reason, p_details: details || '' })); return; }
+      const e = localEngage();
+      e.rp.push({ type, id, reason, details: details || '', at: Date.now() });
+      saveEngage(e);
+    }
+  });
+
 
   /* ---------- Songs ---------- */
 
@@ -374,6 +744,76 @@
     return { kind: 'text', title: input };
   }
 
+
+  /* ---------- Toast, avatars, Stalk button ---------- */
+
+  function toast(text) {
+    let el = document.getElementById('toast');
+    if (!el) { el = h('div', { id: 'toast', class: 'toast', role: 'status', 'aria-live': 'polite' }); document.body.append(el); }
+    el.textContent = text;
+    el.classList.remove('show');
+    void el.offsetWidth; // restart the animation
+    el.classList.add('show');
+  }
+
+  // A round avatar: the person's chosen symbol, or the first letter of their name.
+  function avatarEl(name, glyph, size) {
+    const clean = String(glyph || '').trim();
+    const el = h('span', { class: `avatar${size ? ` ${size}` : ''}${clean ? ' glyph' : ''}`, 'aria-hidden': 'true' },
+      clean || String(name || '?').trim().charAt(0).toUpperCase() || '?');
+    return el;
+  }
+
+  // "Stalk" / "Stalking" toggle for a name. Keeps every copy of itself on the page in sync.
+  function stalkButton(name, opts = {}) {
+    const label = String(name || '').trim();
+    const key = norm(label);
+    const btn = h('button', { type: 'button', class: `stalk-btn${opts.big ? ' big' : ''}`, 'aria-pressed': 'false' },
+      h('span', { class: 'on-off off' }, 'Stalk'),
+      h('span', { class: 'on-off on' }, 'Stalking'),
+      h('span', { class: 'on-off un' }, 'Unstalk'));
+    if (!key || key === 'everyone') { btn.hidden = true; return btn; }
+
+    const isOn = () => btn.getAttribute('aria-pressed') === 'true';
+    const paint = on => {
+      btn.setAttribute('aria-pressed', String(on));
+      btn.setAttribute('aria-label', on ? `Stop stalking ${label}` : `Stalk ${label}`);
+    };
+    paint(false);
+    loadStalkSet().then(set => {
+      paint(set.has(key));
+      if (key === handleOf(me())) btn.hidden = true;   // you can't stalk yourself
+    });
+
+    const onEvent = e => {
+      if (!btn.isConnected) { document.removeEventListener('htstalk', onEvent); document.removeEventListener('htstalkreset', onReset); return; }
+      if (e.detail.target === key) paint(e.detail.on);
+    };
+    const onReset = () => {
+      if (!btn.isConnected) { document.removeEventListener('htstalk', onEvent); document.removeEventListener('htstalkreset', onReset); return; }
+      loadStalkSet().then(set => paint(set.has(key)));
+    };
+    document.addEventListener('htstalk', onEvent);
+    document.addEventListener('htstalkreset', onReset);
+
+    btn.addEventListener('click', async e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const a = A();
+      if (a) await a.ready;
+      if (!me()) {
+        const here = `${window.location.pathname.split('/').pop() || 'index.html'}${window.location.search}`;
+        window.location.href = `auth.html?next=${encodeURIComponent(here)}`;
+        return;
+      }
+      btn.disabled = true;
+      try { if (isOn()) await data.unstalk(label); else await data.stalk(label); }
+      catch (error) { toast(error.message || 'Something went wrong. Try again.'); }
+      finally { btn.disabled = false; }
+    });
+    return btn;
+  }
+
   /* ---------- Cards ---------- */
 
   function nameLink(name) {
@@ -400,6 +840,7 @@
     let source;
     let action;
     let art = null;
+    let sourceEl = null;
     const track = playable(meta);
 
     if (track) {
@@ -457,14 +898,44 @@
       source = 'External link';
       action = h('a', { class: 'pill', href: song.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open');
     } else {
+      // A song typed as plain text: look up a 30-second preview and play it in the mini-player.
       title = song.title;
-      source = 'Search for it';
-      action = h('a', {
-        class: 'pill',
-        href: `https://www.youtube.com/results?search_query=${encodeURIComponent(song.title)}`,
-        target: '_blank',
-        rel: 'noopener noreferrer'
-      }, 'Find it');
+      source = 'Tap to play a preview';
+      const btn = h('button', { type: 'button', class: 'play-btn', 'aria-label': `Play ${song.title}` });
+      let found = null;
+      let busy = false;
+      const sync = () => {
+        if (!btn.isConnected) { document.removeEventListener('htplayer', sync); return; }
+        btn.classList.toggle('is-open', Boolean(found && window.HTPlayer && window.HTPlayer.isPlaying(found.key)));
+      };
+      document.addEventListener('htplayer', sync);
+      const giveUp = () => {
+        sourceEl.textContent = 'No preview found';
+        const link = h('a', {
+          class: 'pill', target: '_blank', rel: 'noopener noreferrer',
+          href: `https://www.youtube.com/results?search_query=${encodeURIComponent(song.title)}`
+        }, 'Find it');
+        btn.replaceWith(link);
+      };
+      async function go(auto) {
+        if (busy || !window.HTPlayer) return;
+        if (found) return auto ? window.HTPlayer.autoplay(found) : window.HTPlayer.toggle(found);
+        if (!window.HTMusic) return giveUp();
+        busy = true;
+        btn.classList.add('is-loading');
+        sourceEl.textContent = 'Finding it…';
+        try {
+          const hit = (await window.HTMusic.search(song.title))[0];
+          if (!hit || !trusted(hit.preview)) return giveUp();
+          found = { key: hit.preview, src: hit.preview, title: hit.title, artist: hit.artist, art: /^https:\/\//.test(hit.art || '') ? hit.art : '' };
+          sourceEl.textContent = hit.artist;
+          if (auto) window.HTPlayer.autoplay(found); else window.HTPlayer.toggle(found);
+        } catch { giveUp(); }
+        finally { busy = false; btn.classList.remove('is-loading'); sync(); }
+      }
+      btn.addEventListener('click', () => go(false));
+      action = btn;
+      if (autoplay) queueMicrotask(() => go(true));
     }
 
     const row = h('div', { class: 'song' },
@@ -472,7 +943,7 @@
         art,
         h('div', { class: 'song-info' },
           h('span', { class: 'song-title' }, title),
-          h('span', { class: 'song-source' }, source)
+          (sourceEl = h('span', { class: 'song-source' }, source))
         )
       ),
       action
@@ -501,8 +972,10 @@
 
     card.append(
       h('div', { class: 'card-head' },
-        h('span', { class: 'card-to' }, 'For ', nameLink(post.to)),
-        h('span', { class: 'when' }, ago(post.createdAt))
+        h('div', { class: 'card-head-main' },
+          h('span', { class: 'card-to' }, 'For ', nameLink(post.to), opts.stalk ? stalkButton(post.to) : null),
+          h('span', { class: 'when', title: new Date(post.createdAt).toLocaleString() }, whenText(post.createdAt))
+        )
       )
     );
 
@@ -544,18 +1017,8 @@
       card.append(body, ...songRow(parseSong(post.song), post.songMeta, opts.autoplay));
     }
 
-    // Only notes written in this browser can be deleted here.
-    if (opts.onDelete && post.mine) {
-      card.append(
-        h('div', { class: 'card-actions' },
-          h('button', {
-            type: 'button',
-            class: 'text-btn',
-            onclick: () => { if (confirm('Delete this note?')) opts.onDelete(post); }
-          }, 'Delete')
-        )
-      );
-    }
+    // The three-dot menu, reactions, views and comments live in engage.js.
+    if (window.Hushtrack.engage) window.Hushtrack.engage.mount(card, post, { ...opts, sealed });
 
     if (opts.full) { card.classList.add('note-card'); return card; }
     return h('li', { style: `--i:${Math.min(opts.index || 0, 8)}` }, card);
@@ -596,6 +1059,7 @@
 
   window.Hushtrack = {
     h, norm, ago, themeMode, setTheme, duration, formatDate, toLocalInput, isSealed,
-    parseSong, buildCard, watchCountdowns, data, newId
+    parseSong, songRow, buildCard, watchCountdowns, data, newId, toast, avatarEl, stalkButton, nameLink,
+    stamp, whenText, REASONS
   };
 })();

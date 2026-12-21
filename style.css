@@ -163,7 +163,9 @@ a { color: inherit; }
   font-size: 1.15rem;
 }
 
-.example { margin-top: 4.5rem; }
+.wander { margin: 1.1rem 0 0; }
+
+.example { margin-top: 3.5rem; }
 
 .example-label {
   margin: 0 0 0.75rem;

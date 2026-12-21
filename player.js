@@ -110,5 +110,5 @@
   // Start a song on its own (when a note is opened). Keeps playing if it's already this song.
   function autoplay(t) { if (track && track.key === t.key && !audio.paused) return; start(t, true); }
 
-  window.HTPlayer = { toggle, close, autoplay, pause: () => audio.pause(), isPlaying: key => playing() && track.key === key };
+  window.HTPlayer = { toggle, close, autoplay, isPlaying: key => playing() && track.key === key };
 })();

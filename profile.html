@@ -7,7 +7,7 @@
   <script src="shield.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Anonynote: profile</title>
-  <meta name="description" content="Your Anonynote profile.">
+  <meta name="description" content="An Anonynote profile: the notes left for them, who stalks them, and the song they keep on repeat.">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://flranbgbvraijokiqdmr.supabase.co" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,16 +27,22 @@
       <a class="wordmark" href="index.html">Anonynote</a>
     </div>
     <div class="nav-right">
+      <button type="button" id="theme-toggle" class="text-btn">Dark</button>
       <a class="btn-sm" href="write.html">Leave a note</a>
     </div>
   </header>
 
-  <main class="page narrow" id="profile"></main>
+  <main class="page narrow profile-page" id="profile">
+    <ul class="feed" aria-hidden="true"><li class="skeleton"><span></span><span></span><span></span></li></ul>
+  </main>
 
   <footer class="foot">
     <p>Every note is anonymous.</p>
   </footer>
 
+  <script src="music.js" defer></script>
+  <script src="player.js" defer></script>
+  <script src="engage.js" defer></script>
   <script src="profile.js" defer></script>
 </body>
 </html>

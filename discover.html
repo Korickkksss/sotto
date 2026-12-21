@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://itunes.apple.com 'sha256-k6toKtLsw14XX0PurxsHT4+5KJ01SPrPp1oPEuBL5Zs=' 'sha256-lUsDttMgjuO0VdaHMkskLgc5dyV8QmnWArLdnTX4vpI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https://*.mzstatic.com https://*.apple.com; connect-src 'self' https://itunes.apple.com https://*.supabase.co wss://*.supabase.co; frame-src https://open.spotify.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script src="shield.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Anonynote: discover</title>
+  <meta name="description" content="The most loved anonymous notes on Anonynote, each with a song pinned to it. React, comment and stalk the names you cannot stop reading.">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://flranbgbvraijokiqdmr.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='14' y='40' width='14' height='20' rx='7'/%3E%3Crect x='43' y='18' width='14' height='64' rx='7'/%3E%3Crect x='72' y='32' width='14' height='36' rx='7'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="core.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script defer src="config.js"></script>
+  <script defer src="auth.js"></script>
+  <script defer src="nav.js"></script>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-left">
+      <a class="wordmark" href="index.html">Anonynote</a>
+    </div>
+    <div class="nav-right">
+      <button type="button" id="theme-toggle" class="text-btn">Dark</button>
+      <a class="btn-sm" href="write.html">Leave a note</a>
+    </div>
+  </header>
+
+  <main class="page discover">
+    <h1 class="page-title">Discover</h1>
+    <p class="page-sub">The notes everyone is reading, reacting to and talking about. Stalk the names you can’t stop reading.</p>
+
+    <section id="people" class="people" aria-labelledby="people-title" hidden>
+      <h2 id="people-title" class="people-title">Names people keep writing to</h2>
+      <ul id="people-list" class="chips"></ul>
+    </section>
+
+    <div class="seg tabs" role="tablist" aria-label="Feed">
+      <button type="button" role="tab" id="tab-popular" aria-selected="true">Popular</button>
+      <button type="button" role="tab" id="tab-stalking" aria-selected="false">Stalking</button>
+    </div>
+
+    <div class="feed-tools">
+      <p id="feed-note" class="summary" aria-live="polite"></p>
+      <button type="button" id="shuffle" class="text-btn">Shuffle</button>
+    </div>
+
+    <ul id="feed" class="feed" aria-live="polite"></ul>
+    <div id="sentinel" class="sentinel" aria-hidden="true"></div>
+    <div id="feed-end" class="feed-end" hidden></div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <footer class="foot">
+    <p>Every note is anonymous.</p>
+  </footer>
+
+  <script src="music.js" defer></script>
+  <script src="player.js" defer></script>
+  <script src="engage.js" defer></script>
+  <script src="discover.js" defer></script>
+</body>
+</html>

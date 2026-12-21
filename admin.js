@@ -7,7 +7,7 @@
   const A = window.HTAuth;
   const root = document.getElementById('admin');
   const PAGE = 100;
-  const TABS = [['overview', 'Overview'], ['notes', 'Notes'], ['users', 'Users'], ['site', 'Site']];
+  const TABS = [['overview', 'Overview'], ['reports', 'Reports'], ['manage', 'Notes & users']];
 
   let tab = 'overview';
   let mountedFor = null;
@@ -56,11 +56,32 @@
     tab = id;
     Object.entries(tabBtns).forEach(([k, b]) => b.setAttribute('aria-selected', String(k === id)));
     body.replaceChildren();
-    ({ overview, notes, users, site })[id]();
+    ({ overview: home, reports, manage })[id]();
   }
 
   const status = () => h('p', { class: 'error', role: 'alert' });
   const fail = (el, e) => { el.textContent = e.message || String(e); };
+
+  /* ---------- Overview (stats + site controls) and Notes & users: fewer tabs ---------- */
+  function home() {
+    overview();
+    body.append(h('h2', { class: 'admin-sub' }, 'Site controls'));
+    site();
+  }
+
+  function manage() {
+    const main = body;
+    notes();
+    const fold = h('details', { class: 'admin-fold' }, h('summary', {}, 'Users'));
+    main.append(fold);
+    let loaded = false;
+    fold.addEventListener('toggle', () => {
+      if (!fold.open || loaded) return;
+      loaded = true;
+      body = fold;            // users() appends into the fold, then we point body back
+      try { users(); } finally { body = main; }
+    });
+  }
 
   /* ---------- Overview ---------- */
   async function overview() {
@@ -69,16 +90,57 @@
     try {
       const s = await rpc('admin_stats');
       [['Notes', s.notes], ['Sealed', s.sealed], ['Last 24 hours', s.last_24h], ['Last 7 days', s.last_7d],
-       ['People written to', s.recipients], ['Accounts', s.users], ['Admins', s.admins],
-       ...(s.voices == null ? [] : [['Voice messages', s.voices], ['Voice storage', `${((s.voice_bytes || 0) / 1048576).toFixed(1)} MB`]])]
+       ['People written to', s.recipients], ['Accounts', s.users], ['Admins', s.admins]]
         .forEach(([label, n]) => grid.append(h('div', { class: 'stat' }, h('strong', {}, String(n)), h('span', {}, label))));
     } catch (e) { fail(err, e); }
+  }
+
+  /* ---------- Reports ---------- */
+  const REASON_LABELS = {
+    spam: 'Spam or scam', harassment: 'Harassment', hate: 'Hate or discrimination',
+    self_harm: 'Self-harm or danger', sexual: 'Sexual content', other: 'Something else'
+  };
+
+  async function reports() {
+    const err = status(), list = h('ul', { class: 'admin-list' });
+    body.append(h('p', { class: 'page-sub' }, 'Notes and comments people have reported. Dismiss clears the reports and keeps the item. Delete removes it for good.'), err, list);
+
+    async function resolve(r, del) {
+      err.textContent = '';
+      try { await rpc('admin_resolve_reports', { p_type: r.target_type, p_id: r.target_id, p_delete: del }); await refresh(); }
+      catch (e) { fail(err, e); }
+    }
+
+    function row(r) {
+      const isNote = r.target_type === 'note';
+      const dismiss = h('button', { type: 'button', class: 'btn-sm outline' }, 'Dismiss');
+      dismiss.addEventListener('click', () => resolve(r, false));
+      const del = h('button', { type: 'button', class: 'btn-sm outline danger' }, 'Delete');
+      del.addEventListener('click', () => { if (confirm(`Delete this ${r.target_type}? This can’t be undone.`)) resolve(r, true); });
+      return h('li', { class: 'admin-row' },
+        h('div', { class: 'admin-meta' },
+          h('strong', {}, isNote ? `Note for ${r.to_name || '?'}` : `Comment on a note for ${r.to_name || '?'}`),
+          h('span', { class: 'admin-tag' }, `${r.reports} ${Number(r.reports) === 1 ? 'report' : 'reports'}`),
+          h('span', {}, (r.reasons || []).map(x => REASON_LABELS[x] || x).join(', ')),
+          h('span', {}, `Latest ${formatDate(new Date(r.last_at).getTime())}`)),
+        h('p', { class: 'admin-thought' }, r.preview || ''),
+        h('div', { class: 'admin-foot' },
+          h('a', { class: 'text-btn', href: `note.html?id=${encodeURIComponent(r.note_id)}` }, isNote ? 'Open note' : 'Open the note it is on'),
+          h('div', { class: 'admin-actions' }, dismiss, del)));
+    }
+
+    async function refresh() {
+      const rows = await rpc('admin_list_reports');
+      list.replaceChildren(...rows.map(row));
+      if (!rows.length) list.append(h('li', { class: 'empty' }, h('p', {}, 'No open reports. Nice and quiet.')));
+    }
+    try { await refresh(); } catch (e) { fail(err, e); }
   }
 
   /* ---------- Notes ---------- */
   function notes() {
     let rows = [], done = false, busy = false, filter = '';
-    const picked = new Set(), voiced = new Set();
+    const picked = new Set();
     const err = status(), list = h('ul', { class: 'admin-list' }), count = h('p', { class: 'page-sub' });
     const search = h('input', { type: 'search', placeholder: 'Filter loaded notes', 'aria-label': 'Filter notes', autocomplete: 'off' });
     const delSel = h('button', { type: 'button', class: 'btn-sm outline danger', disabled: true }, 'Delete selected');
@@ -99,23 +161,12 @@
         try { await data.remove(post, true); rows = rows.filter(p => p.id !== post.id); picked.delete(post.id); paint(); }
         catch (e) { del.disabled = false; del.textContent = 'Delete'; fail(err, e); }
       });
-      let rmVoice = null;
-      if (voiced.has(post.id) && window.HTVoice) {
-        rmVoice = h('button', { type: 'button', class: 'btn-sm outline danger' }, 'Remove voice');
-        rmVoice.addEventListener('click', async () => {
-          if (!confirm('Remove this voice message? The written note stays.')) return;
-          rmVoice.disabled = true;
-          try { await window.HTVoice.remove(post.id); voiced.delete(post.id); paint(); }
-          catch (e) { rmVoice.disabled = false; fail(err, e); }
-        });
-      }
       return h('li', { class: 'admin-row' },
         h('div', { class: 'admin-meta admin-check' }, box,
           h('strong', {}, `For ${post.to}`), h('span', {}, ago(post.createdAt)),
-          sealed ? h('span', { class: 'admin-tag' }, `Sealed until ${formatDate(post.unlockAt)}`) : null,
-          voiced.has(post.id) ? h('span', { class: 'admin-tag' }, 'Voice message') : null),
+          sealed ? h('span', { class: 'admin-tag' }, `Sealed until ${formatDate(post.unlockAt)}`) : null),
         h('p', { class: 'admin-thought' }, post.thought),
-        h('div', { class: 'admin-foot' }, h('span', { class: 'admin-song' }, post.song), h('div', { class: 'admin-actions' }, rmVoice, del)));
+        h('div', { class: 'admin-foot' }, h('span', { class: 'admin-song' }, post.song), del));
     }
 
     function sync() { delSel.disabled = !picked.size; delSel.textContent = picked.size ? `Delete selected (${picked.size})` : 'Delete selected'; }
@@ -134,10 +185,6 @@
       busy = true; err.textContent = ''; more.disabled = true;
       try {
         const next = await data.adminList(rows.length, PAGE);
-        try {   // which of these notes carry a voice message (admins only; empty if migration 001 isn't installed)
-          const { data: vs } = await db().from('voice_attachments').select('note_id').in('note_id', next.map(p => p.id));
-          (vs || []).forEach(r => voiced.add(r.note_id));
-        } catch { /* optional */ }
         rows = rows.concat(next);
         if (next.length < PAGE) done = true;
         paint();
@@ -153,7 +200,6 @@
         const ids = [...picked];
         const { data: gone, error } = await db().from('notes').delete().in('id', ids).select('id');
         if (error) throw new Error(error.message);
-        data.voiceCleanup();
         const removed = new Set((gone || []).map(r => r.id));
         rows = rows.filter(p => !removed.has(p.id));
         picked.clear();

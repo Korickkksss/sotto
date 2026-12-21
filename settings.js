@@ -49,6 +49,7 @@
        h('div', { class: 'row' }, pwIn, h('button', { type: 'submit', class: 'btn-sm' }, 'Update')));
 
     account.append(nameForm, pwForm,
+      h('p', { class: 'hint' }, 'Your bio, avatar and song live on your ', h('a', { href: 'profile.html' }, 'profile'), '.'),
       h('button', {
         type: 'button', class: 'btn-sm outline',
         onclick: async () => { try { await A.signOut(); } finally { window.location.href = 'index.html'; } }

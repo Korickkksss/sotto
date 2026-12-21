@@ -54,9 +54,11 @@
     home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
     shield: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    wall: '<path d="M4 5h16M4 10h16M4 15h10M4 20h7"/>',
     sliders: '<path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h11M20 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'
   };
-  const LINKS = [['Home', 'index.html', 'home'], ['Profile', 'profile.html', 'user'], ['Settings', 'settings.html', 'sliders']];
+  const LINKS = [['Home', 'index.html', 'home'], ['Discover', 'discover.html', 'compass'], ['Wall', 'search.html', 'wall'], ['Profile', 'profile.html', 'user'], ['Settings', 'settings.html', 'sliders']];
   const here = window.location.pathname.split('/').pop() || 'index.html';
 
   const menuBtn = h('button', {
@@ -108,7 +110,7 @@
 
     if (u) {
       const name = A.displayName(u);
-      userSlot.append(h('div', { class: 'drawer-user' },
+      userSlot.append(h('a', { class: 'drawer-user', href: 'profile.html', 'aria-label': 'Your profile' },
         h('span', { class: 'avatar' }, name.charAt(0).toUpperCase()),
         h('div', { class: 'drawer-user-text' }, h('strong', {}, name), h('span', {}, `@${A.username(u)}`))));
       footSlot.append(h('button', {

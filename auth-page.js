@@ -4,7 +4,7 @@
   const A = window.HTAuth;
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(window.location.search);
-  const dest = /^[\w-]+\.html$/.test(params.get('next') || '') ? params.get('next') : 'index.html';
+  const dest = /^[\w-]+\.html(\?[\w%=&.-]*)?$/.test(params.get('next') || '') ? params.get('next') : 'index.html';
 
   try { localStorage.setItem('hushtrack.welcomed', '1'); } catch { /* unavailable */ }
 
