@@ -1151,3 +1151,6 @@ a.drawer-user:hover { background: var(--soft); }
 .voice-wrap { padding: 0 1rem 1rem; }
 .voice-audio { display: block; width: 100%; height: 44px; }
 .voice-note { margin: .5rem 0 0; font-size: .85rem; opacity: .75; }
+
+/* While the welcome hello plays, nothing of the login page may show through. */
+body.flashing > :not(.flash):not(script) { visibility: hidden; }

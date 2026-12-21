@@ -49,6 +49,7 @@
   // replace() keeps the login page out of the back button, and the fallback link covers any
   // browser that blocks the automatic redirect.
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let flashing = false;
   function go(name, isNew) {
     const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text || '' });
     const flash = el('div', 'flash');
@@ -59,12 +60,22 @@
     flash.append(mark, el('p', 'flash-hi', isNew ? 'Welcome to Anonynote' : 'Welcome back'), el('p', 'flash-name', name));
     document.body.append(flash);
     document.body.classList.add('flashing');
+    flashing = true;
 
-    setTimeout(() => flash.classList.add('out'), reduce ? 700 : 2000);
-    setTimeout(() => window.location.replace(dest), reduce ? 900 : 2450);
+    // Warm up the next page while the hello plays, so it paints fast once we get there.
+    try {
+      const pre = document.createElement('link');
+      pre.rel = 'prefetch';
+      pre.href = dest;
+      document.head.append(pre);
+    } catch { /* optional */ }
+
+    // The hello stays fully opaque all the way until the next page takes over,
+    // so the login form never shows through in between.
+    setTimeout(() => window.location.replace(dest), reduce ? 700 : 2100);
     setTimeout(() => {
       flash.append(Object.assign(el('a', 'flash-skip', 'Tap here to continue'), { href: dest }));
-    }, 4000);
+    }, 4500);
   }
 
   const fail = (text, field) => { msg.textContent = text; if (field) field.focus(); };
@@ -110,5 +121,5 @@
   });
 
   setMode(mode);
-  A.ready.then(() => { if (A.user()) window.location.replace(dest); });
+  A.ready.then(() => { if (A.user() && !flashing) window.location.replace(dest); });
 })();
