@@ -987,6 +987,7 @@
     if (basic && basic.key === key && !basic.audio.paused) { basic.audio.pause(); btn.classList.remove('is-open'); return; }
     if (basic) { basic.audio.pause(); basic.btn.classList.remove('is-open'); }
     const audio = new Audio(src);
+    audio.loop = true;   // repeat the preview until it is paused
     basic = { key, audio, btn };
     audio.addEventListener('ended', () => btn.classList.remove('is-open'));
     audio.addEventListener('error', () => { btn.classList.remove('is-open'); toast('This couldn’t be played here. Tap Open to listen.'); });

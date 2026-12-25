@@ -6,6 +6,7 @@
   const { h } = window.Hushtrack;
   const audio = new Audio();
   audio.preload = 'none';
+  audio.loop = true;   // the 30-second preview repeats until someone pauses or closes it
   let track = null;
 
   const art = h('img', { class: 'art', alt: '', width: '44', height: '44' });
@@ -47,6 +48,7 @@
     seek.value = '0';
     seek.style.setProperty('--p', '0%');
     audio.src = t.src;
+    audio.loop = true;
     bar.hidden = false;
     document.body.classList.add('has-player');
     if ('mediaSession' in navigator) {
@@ -99,7 +101,8 @@
   audio.addEventListener('play', paint);
   audio.addEventListener('pause', paint);
   audio.addEventListener('error', () => { if (track) fail(); });
-  audio.addEventListener('ended', () => { audio.currentTime = 0; paint(); });
+  // With loop on this rarely fires, but if a browser ignores it, start the preview over.
+  audio.addEventListener('ended', () => { audio.currentTime = 0; audio.play().catch(paint); });
   audio.addEventListener('timeupdate', () => {
     if (!audio.duration || !Number.isFinite(audio.duration)) return;
     const p = (audio.currentTime / audio.duration) * 1000;
