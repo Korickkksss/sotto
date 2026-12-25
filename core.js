@@ -1192,6 +1192,13 @@
       card.append(body, ...songRow(parseSong(post.song), post.songMeta, opts.autoplay));
     }
 
+    // Album art from the song glows softly behind the card (only for songs picked from search).
+    const glow = !sealed && post.songMeta && typeof post.songMeta.art === 'string' ? post.songMeta.art : '';
+    if (/^https:\/\/[^\s"'()\\]+$/.test(glow)) {
+      card.classList.add('has-art');
+      card.style.setProperty('--art', `url("${glow}")`);
+    }
+
     // The three-dot menu, reactions, views and comments live in engage.js.
     if (window.Hushtrack.engage) window.Hushtrack.engage.mount(card, post, { ...opts, sealed });
 
