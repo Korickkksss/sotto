@@ -1141,6 +1141,17 @@
 
   const noteUrl = post => `note.html?id=${encodeURIComponent(post.id)}`;
 
+  // The whole text area of a card opens the note, which is a big target on a phone.
+  function openOnTap(card, post) {
+    const body = card.querySelector('.card-body');
+    if (!body) return;
+    card.classList.add('has-more');
+    body.addEventListener('click', e => {
+      if (e.target.closest('a, button')) return;
+      window.location.href = noteUrl(post);
+    });
+  }
+
   function buildCard(post, opts = {}) {
     const sealed = isSealed(post);
     const card = h('article', { class: sealed ? 'card sealed' : 'card' });
@@ -1160,7 +1171,8 @@
           h('p', { class: 'sealed-label' }, 'Opens in'),
           h('p', { class: 'sealed-count' },
             h('span', { 'data-unlock': String(post.unlockAt) }, duration(post.unlockAt - Date.now()))),
-          h('p', { class: 'sealed-date' }, formatDate(post.unlockAt))
+          h('p', { class: 'sealed-date' }, formatDate(post.unlockAt)),
+          opts.full ? null : h('a', { class: 'read-more', href: noteUrl(post) }, 'Open')
         ),
         h('div', { class: 'song song-hidden' },
           h('div', { class: 'song-info' },
@@ -1169,6 +1181,7 @@
           )
         )
       );
+      if (!opts.full) openOnTap(card, post);
     } else {
       const body = h('div', { class: 'card-body' });
       if (opts.full) {
@@ -1176,20 +1189,24 @@
       } else {
         const pv = previewOf(post.thought);
         body.append(h('p', { class: pv.cut ? 'thought preview' : 'thought' }, pv.text));
-        if (pv.cut) {
-          body.append(h('a', { class: 'read-more', href: noteUrl(post) }, 'Read more'));
-          card.classList.add('has-more');
-          // The whole text area is a bigger target on a phone.
-          body.addEventListener('click', e => {
-            if (e.target.closest('a, button')) return;
-            window.location.href = noteUrl(post);
-          });
-        }
+        body.append(h('a', { class: 'read-more', href: noteUrl(post) }, pv.cut ? 'Read more' : 'Open note'));
       }
       if (post.unlockAt) {
         body.append(h('p', { class: 'opened-tag' }, `Opened after ${duration(post.unlockAt - post.createdAt)}`));
       }
       card.append(body, ...songRow(parseSong(post.song), post.songMeta, opts.autoplay));
+      if (opts.full) {
+        // A big record for songs that came with album art. Tap it to play or pause.
+        const cover = post.songMeta && typeof post.songMeta.art === 'string' && /^https:\/\//.test(post.songMeta.art) ? post.songMeta.art : '';
+        if (cover) {
+          const disc = h('button', { type: 'button', class: 'record', 'aria-label': `Play or pause ${post.songMeta.title || 'the song'}` },
+            h('span', { class: 'disc' }, h('img', { src: cover, alt: '', width: '176', height: '176' })));
+          disc.addEventListener('click', () => { const b = card.querySelector('.song .play-btn'); if (b) b.click(); });
+          body.before(disc);
+        }
+      } else {
+        openOnTap(card, post);
+      }
     }
 
     // Album art from the song glows softly behind the card (only for songs picked from search).

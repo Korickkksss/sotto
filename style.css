@@ -786,3 +786,48 @@ a, button, [role="button"], label, summary, .play-btn, .pill, .btn-sm, .btn { to
 }
 .shield-badge svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .shield-solo { display: flex; justify-content: center; padding: 1rem 1.5rem 1.5rem; }
+
+/* ---------- The full note page: a big record ---------- */
+
+.record {
+  display: block;
+  position: relative;
+  width: 11rem;
+  height: 11rem;
+  margin: 1.25rem auto 0.25rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.3s var(--ease);
+}
+
+.record:active { transform: scale(0.97); }
+
+.record .disc {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: 0 18px 36px -16px rgba(30, 20, 120, 0.55);
+  -webkit-mask: radial-gradient(circle at center, transparent 0 0.6rem, #000 calc(0.6rem + 0.5px));
+  mask: radial-gradient(circle at center, transparent 0 0.6rem, #000 calc(0.6rem + 0.5px));
+}
+
+.record .disc img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+/* Fine grooves over the art, like a pressed record. */
+.record .disc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle at center, transparent 0 3px, rgba(0, 0, 0, 0.1) 3px 4px);
+  pointer-events: none;
+}
+
+.note-card:has(.song .play-btn.is-open) .record .disc { animation: spin 9s linear infinite; }
+
+.read-more { margin-top: 0.8rem; }
