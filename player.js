@@ -32,6 +32,8 @@
   }
 
   function fail(err) {
+    // Closing or switching songs cancels a pending play(). That isn't an error.
+    if (!track || (err && err.name === 'AbortError')) return;
     const code = audio.error ? audio.error.code : 0;
     const why = code === 4 ? 'this browser or network blocked the audio' : code === 2 ? 'the network dropped' : err && err.name === 'NotAllowedError' ? 'tap play again' : 'unknown reason';
     artist.textContent = `Couldn’t play this (${why}). Try the Open button.`;
@@ -40,6 +42,7 @@
   }
 
   function start(t, soft) {
+    disarm();
     track = t;
     title.textContent = t.title;
     artist.textContent = t.artist;
@@ -62,12 +65,17 @@
     }
     audio.play().catch(err => {
       // Browsers can refuse sound before the first tap. Wait for one tap, then play.
-      if (soft && err && err.name === 'NotAllowedError') waitForTap(); else fail();
+      if (soft && err && err.name === 'NotAllowedError') waitForTap(); else fail(err);
     });
   }
 
   const TAP_EVENTS = ['pointerdown', 'touchstart', 'keydown'];
-  function onTap() { disarm(); if (track) audio.play().catch(fail); }
+  function onTap(e) {
+    disarm();
+    // A play button handles its own tap; playing here too would pause it again straight away.
+    if (e.target.closest && e.target.closest('.play-btn, .record')) return;
+    if (track) audio.play().catch(fail);
+  }
   function disarm() { TAP_EVENTS.forEach(type => document.removeEventListener(type, onTap, true)); }
   function waitForTap() {
     artist.textContent = 'Tap anywhere to play';
@@ -114,7 +122,12 @@
   });
 
   // Start a song on its own (when a note is opened). Keeps playing if it's already this song.
-  function autoplay(t) { if (track && track.key === t.key && !audio.paused) return; start(t, true); }
+  function autoplay(t) {
+    // A slow song lookup can finish after the floating note was closed: stay quiet then.
+    if (window.htNoteShut) return;
+    if (track && track.key === t.key && !audio.paused) return;
+    start(t, true);
+  }
 
   window.HTPlayer = { toggle, close, autoplay, isPlaying: key => playing() && track.key === key };
 })();

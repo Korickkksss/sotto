@@ -12,9 +12,19 @@
     return `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`;
   }
 
+  // Keeps the mini-player visible and tappable above the floating note.
+  function raisePlayer(on) {
+    const bar = document.querySelector('.miniplayer');
+    if (bar) bar.style.zIndex = on ? '1002' : '';
+  }
+
   function remove() {
     if (!open) return;
-    const { layer, last, sheet, source } = open;
+    const { layer, last, sheet, source, song } = open;
+    // The song belongs to the open note, so it stops when the note closes.
+    window.htNoteShut = true;
+    raisePlayer(false);
+    if (song && window.HTPlayer) window.HTPlayer.close();
     open = null;
     // If closed mid-animation, start from where the sheet is now, but measure it at rest.
     const now = getComputedStyle(sheet).transform;
@@ -38,6 +48,7 @@
     const H = window.Hushtrack;
     const layer = document.createElement('div');
     layer.className = 'reader';
+    layer.style.paddingBottom = '7rem';   // room for the mini-player
     layer.setAttribute('role', 'dialog');
     layer.setAttribute('aria-modal', 'true');
     layer.setAttribute('aria-label', 'Note');
@@ -50,6 +61,7 @@
     layer.append(sheet, close);
     layer.addEventListener('click', e => { if (e.target === layer) shut(); });
 
+    window.htNoteShut = false;
     open = { layer, last: link, sheet, source };
     history.pushState({ reader: id }, '');
     document.documentElement.classList.add('reading');
@@ -65,8 +77,12 @@
       await lift.finished.catch(() => {});
       if (!open || open.layer !== layer) return;
       const before = sheet.getBoundingClientRect();
-      const full = H.buildCard(post, { full: true });
+      open.song = Boolean(post.song) && !H.isSealed(post);
+      // Stop whatever was playing, so two songs never overlap.
+      if (open.song && window.HTPlayer) window.HTPlayer.close();
+      const full = H.buildCard(post, { full: true, autoplay: true });
       sheet.replaceChildren(full);
+      raisePlayer(true);
       // Unfold: slide from where the short card was and fade the full letter in.
       const after = sheet.getBoundingClientRect();
       sheet.animate([{ transform: `translateY(${before.top - after.top}px)` }, { transform: 'none' }], { duration: time(320), easing: EASE });
