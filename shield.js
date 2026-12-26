@@ -69,3 +69,9 @@
     }).observe(document.body, { childList: true, subtree: true });
   });
 })();
+document.addEventListener('DOMContentLoaded', () => {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = 'letter.css?v=2';
+  document.head.append(link);
+});
