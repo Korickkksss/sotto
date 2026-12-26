@@ -1,63 +1,24 @@
-/* Anonynote: every page reads like a letter on a desk. */
-@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap");
+/* Anonynote: a personal diary. Each note is a small ruled page. */
+@import url("https://fonts.googleapis.com/css2?family=Handlee&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap");
 
-html:root {
-  --hand: "Caveat", "Segoe Script", cursive;
-  --rule: color-mix(in srgb, var(--air) 16%, transparent);
-  --desk: color-mix(in srgb, var(--bg) 92%, #000);
-  --margin: color-mix(in srgb, var(--accent) 35%, transparent);
-}
-
+html:root { --hand: "Handlee", "Segoe Print", cursive; --rule: color-mix(in srgb, var(--fg) 11%, transparent); }
 html { scrollbar-gutter: stable; }
-html:root body { background-color: var(--desk); }
 
-/* The sheet of paper */
 html:root body main {
-  position: relative;
   flex: 1 0 auto;
-  width: calc(100% - 1.5rem);
-  max-width: 42rem;
-  margin: 0.5rem auto 2.5rem;
-  padding: 3rem 2rem 6rem 3.25rem;
-  background:
-    linear-gradient(to right, transparent 2.1rem, var(--margin) 2.1rem calc(2.1rem + 1px), transparent 0),
-    repeating-linear-gradient(to bottom, transparent 0 1.95rem, var(--rule) 1.95rem 2rem),
-    var(--card);
-  border-radius: 3px;
-  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.18), 0 30px 50px -28px rgba(0, 0, 0, 0.45);
-  animation: unfold 0.35s var(--ease) backwards;
-}
-
-@keyframes unfold {
-  from { opacity: 0; transform: translateY(10px); }
-}
-
-/* Wax seal closing the letter */
-html:root body main::after {
-  content: "A";
-  position: absolute;
-  right: 1.75rem;
-  bottom: 1.25rem;
-  display: grid;
-  place-items: center;
-  width: 3.6rem;
-  height: 3.6rem;
-  border-radius: 48% 52% 46% 54% / 53% 47% 55% 45%;
-  background: var(--accent);
-  box-shadow: inset 0 0 0 5px rgba(0, 0, 0, 0.12), 0 4px 8px -2px rgba(0, 0, 0, 0.4);
-  color: var(--accent-ink);
-  font: 700 1.9rem/1 var(--hand);
-  transform: rotate(-9deg);
-  pointer-events: none;
+  width: calc(100% - 2rem);
+  max-width: 38rem;
+  margin: 0 auto 2.5rem;
+  padding: 2rem 0 6rem;
 }
 
 /* Handwriting */
 html:root .headline, html:root .page-title, html:root .brand, html:root .results-title {
   font-family: var(--hand);
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: 0;
 }
-html:root .page-title { font-size: 2.7rem; }
+html:root .page-title { font-size: 2rem; }
 html:root .lede, html:root .page-sub { font-style: italic; line-height: 2rem; }
 
 html:root .landing .headline::before {
@@ -69,45 +30,42 @@ html:root .landing .headline::before {
   font-weight: 500;
 }
 
-/* Notes are letters too */
+/* Diary pages: margin line, ruled writing, sign-off like an entry */
 html:root .card {
-  background: repeating-linear-gradient(to bottom, transparent 0 1.95rem, var(--rule) 1.95rem 2rem), var(--card);
-  transform: rotate(-0.5deg);
-  transition: transform 0.35s var(--ease), box-shadow 0.3s, border-color 0.2s;
+  position: relative;
+  padding-left: 0.9rem;
+  background: var(--card);
+  border-radius: 3px 10px 10px 3px;
+  transition: transform 0.25s var(--ease), border-color 0.2s;
 }
-html:root .feed > li:nth-child(even) .card { transform: rotate(0.6deg); }
-@media (hover: hover) {
-  html:root .card:hover, html:root .feed > li:nth-child(even) .card:hover { transform: none; }
+html:root .card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.9rem;
+  width: 1px;
+  background: color-mix(in srgb, var(--fg) 22%, transparent);
+  pointer-events: none;
 }
-html:root .feed > li .card.has-more:has(.card-body:active) { transform: scale(0.99); transition-duration: 0.12s; }
-
-html:root .thought {
+html:root .feed > li .card.has-more:has(.card-body:active) { transform: scale(0.99); }
+html:root .card .card-to, html:root .card .signoff { font-family: var(--hand); font-weight: 400; }
+html:root .card .card-to { font-size: 1.1rem; }
+html:root .card .signoff { font-size: 0.95rem; text-align: right; }
+html:root .card .thought, html:root #thought {
   font-family: var(--hand);
-  font-size: 1.65rem;
-  line-height: 2rem;
   letter-spacing: 0;
+  line-height: 1.8em;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(1.8em - 1px), var(--rule) calc(1.8em - 1px) 1.8em);
 }
-
-html:root #thought {
-  font-family: var(--hand);
-  font-size: 1.5rem;
-  line-height: 2rem;
-  background: repeating-linear-gradient(to bottom, transparent 0 1.95rem, var(--rule) 1.95rem 2rem) local, var(--card);
-}
-
-@media (max-width: 34rem) {
-  html:root body main {
-    width: calc(100% - 0.9rem);
-    padding: 2.25rem 1rem 5.5rem 1.9rem;
-    background:
-      linear-gradient(to right, transparent 1.2rem, var(--margin) 1.2rem calc(1.2rem + 1px), transparent 0),
-      repeating-linear-gradient(to bottom, transparent 0 1.95rem, var(--rule) 1.95rem 2rem),
-      var(--card);
-  }
-}
+html:root:not([data-font]) .card .thought, html:root:not([data-font]) #thought { font-size: 1.12rem; line-height: 1.8em; }
+html:root .card .thought { background-origin: content-box; }
+html:root .card .card-to { display: block; }
+html:root .card .card-to button { margin-left: 0.5rem; }
+html:root #thought { background-color: var(--card); background-attachment: local; }
 
 /* Colours come from style.css (black and off-white). */
-html:root { --air: var(--muted); --shadow: 0 18px 34px -20px rgba(0,0,0,.45); --grain: none; }
+html:root { --air: var(--muted); --shadow: none; --grain: none; }
 
 /* Motion */
 @view-transition { navigation: auto; }
@@ -124,13 +82,13 @@ html.reading, html.reading body { overflow: hidden; }
 html:root .reader {
   position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center;
   overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: max(1.5rem, env(safe-area-inset-top)) 4vw 2rem;
-  background: rgba(0,0,0,.72);
+  background: rgba(0,0,0,.45);
   animation: fade 0.25s ease both;
 }
-html:root .reader-sheet { width: min(100%, 34rem); margin: auto 0; transform-origin: top left; }
-html:root .reader .card { transform: none; transition: none; animation: none; cursor: auto; box-shadow: 0 40px 70px -25px rgba(0,0,0,.7); }
-html:root .reader .thought { font-size: 2rem; line-height: 2.4rem; }
-html:root .reader-wait { text-align: center; color: #fff; font: 700 2rem var(--hand); }
+html:root .reader-sheet { width: min(100%, 21rem); margin: auto 0; transform-origin: top left; }
+html:root .reader .card { transform: none; transition: none; animation: none; cursor: auto; box-shadow: 0 18px 36px -18px rgba(0,0,0,.6); }
+html:root .note-card .record { width: 6rem; height: 6rem; }
+html:root .reader-wait { text-align: center; color: #fff; font: 400 1.2rem var(--hand); }
 html:root .reader-close { flex: none; margin-top: 1.25rem; padding: 0.6rem 1.8rem; border: 0; border-radius: 99px; background: var(--card); color: var(--fg); font: inherit; cursor: pointer; }
 html:root .reader.closing { opacity: 0; transition: opacity 0.26s ease; animation: none; pointer-events: none; }
 html:root .pop { z-index: 1001; }
@@ -146,18 +104,11 @@ html:root dialog.dlg::backdrop { -webkit-backdrop-filter: blur(18px) saturate(1.
 html:root .reader .note-card :is(.card-head, .thought, .opened-tag, .song, .sealed-count) { animation: none; }
 html:root .dlg.dlg-plain { z-index: 1003; }
 
-/* Where pages cross-fade already, a second "unfold" on top looks like a stutter. */
-@supports (view-transition-name: none) {
-  html:root body main { animation: none; }
-}
 @media (prefers-reduced-motion: reduce) {
-  html:root body main { animation: none; }
   html:root .card, html:root .btn, html:root .react { transition: none; }
 }
 
 /* ---------- Polish ---------- */
-html:root body main { border: 1px solid var(--line); border-radius: 18px; }
-html:root .card { border-radius: 16px; box-shadow: var(--shadow); }
 html:root button.primary, html:root .btn:not(.outline), html:root .btn-sm:not(.outline):not(.danger), html:root .fab {
   background: var(--accent); color: var(--accent-ink); border-color: var(--accent); border-radius: 999px;
 }
@@ -177,3 +128,96 @@ html:root .composer input:focus-visible, html:root .composer textarea:focus-visi
 .cal-grid span { font-size: .75rem; color: var(--muted); }
 .cal .cal-grid button { aspect-ratio: 1; padding: 0; border-color: transparent; font-size: .9rem; }
 .cal-out { margin: .6rem 0 0; text-align: center; font-weight: 600; }
+
+/* One sheet of paper: no grey bands behind the song or comments */
+html:root .card .song, html:root .card .engage, html:root .card .comments-wrap, html:root .card .comments { background: transparent; }
+
+/* ---------- Paper background ---------- */
+@media (prefers-color-scheme: light) { html:root:not([data-theme="dark"]) { --bg: #e9e0cc; --card: #faf5e8; --soft: #e2d8c2; --line: #cdc1a6; } }
+html:root[data-theme="light"] { --bg: #e9e0cc; --card: #faf5e8; --soft: #e2d8c2; --line: #cdc1a6; }
+html:root body {
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+}
+
+/* ---------- Opened note: a little newspaper page ---------- */
+html:root { --press: #a8505c; }
+@media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) { --press: #e3a0a8; } }
+html:root[data-theme="dark"] { --press: #e3a0a8; }
+
+html:root .note-card.card { display: flow-root; padding: 0 0 0.25rem; border-radius: 2px; }
+html:root .note-card.card::before { display: none; }
+html:root .note-card .card-head { flex-wrap: wrap; padding: 0.9rem 1rem 0; }
+html:root .note-card .card-head::before {
+  content: "The Diary Post";
+  order: -1;
+  flex: 0 0 100%;
+  margin-bottom: 0.6rem;
+  padding: 0.3rem 0;
+  border-block: 3px double var(--press);
+  color: var(--press);
+  font: 400 1.7rem/1.2 var(--f-serif);
+  font-family: "Handlee", cursive;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+html:root .note-card .card-head-main { flex: 1; }
+
+/* Photo (the song's cover) on the left, side column on the right */
+html:root .note-card .record {
+  float: left;
+  width: calc(66% - 1rem);
+  height: auto;
+  margin: 0.75rem 0 0 1rem;
+  padding: 0.3rem;
+  border: 1px solid var(--press);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html:root .note-card .record .disc { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 0; box-shadow: none; animation: none; }
+html:root .note-card .record .disc::before, html:root .note-card .record .disc::after { display: none; }
+html:root .note-card .record .disc img { border-radius: 0; }
+html:root .note-card .card-body { display: block; padding: 0.75rem 1rem 1rem; }
+html:root .note-card:not(.sealed) .card-body::before {
+  content: "Note news \263E  One person, one song, one thing left unsaid.";
+  float: right;
+  width: 26%;
+  margin: 0 0 0.5rem 0.6rem;
+  padding: 0.35rem 0 0.35rem 0.5rem;
+  border-left: 1px solid var(--press);
+  color: var(--press);
+  font: 400 0.85rem/1.45 "Handlee", cursive;
+}
+html:root .note-card .record ~ .card-body::before { width: calc(34% - 1.6rem); margin-top: 0; }
+html:root .note-card .record ~ .card-body .thought { clear: both; padding-top: 0.5rem; }
+html:root .note-card .signoff { color: var(--press); }
+html:root .note-card .song { clear: both; border-top: 3px double var(--press); }
+
+/* Faint stars in the margin of the page */
+html:root .note-card .card-body { position: relative; }
+html:root .note-card .card-body::after {
+  content: "\2606   \2606";
+  display: block;
+  clear: both;
+  color: var(--press);
+  opacity: 0.35;
+  font-size: 1.6rem;
+  text-align: center;
+  white-space: pre;
+}
+
+/* ---------- Real paper: photographed-style texture on the desk and on every sheet ---------- */
+html:root { --paper: url("paper.jpg"); --wash: rgba(255,253,246,.55); --edge: 0 1px 1px rgba(60,45,20,.22), 0 8px 18px -10px rgba(60,45,20,.45); }
+@media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) { --paper: url("paper-dark.jpg"); --wash: rgba(255,255,255,.035); --edge: 0 1px 2px rgba(0,0,0,.6), 0 10px 20px -10px rgba(0,0,0,.8); } }
+html:root[data-theme="dark"] { --paper: url("paper-dark.jpg"); --wash: rgba(255,255,255,.035); --edge: 0 1px 2px rgba(0,0,0,.6), 0 10px 20px -10px rgba(0,0,0,.8); }
+html:root body { background-image: var(--paper); background-size: 360px; }
+/* Sheets use the same paper, a shade lighter, resting on the desk */
+html:root .card, html:root .note-card.card {
+  background: linear-gradient(var(--wash), var(--wash)), var(--paper) 130px 70px / 360px;
+  border-color: transparent;
+  box-shadow: var(--edge);
+}
+html:root .reader .card { box-shadow: 0 18px 36px -18px rgba(0,0,0,.6); }
+html:root { background-image: var(--paper); background-size: 360px; }
