@@ -106,3 +106,42 @@ html:root textarea {
 html:root, html:root[data-theme="light"] { --bg:#e9ecf3; --card:#fffdf9; --fg:#252b42; --pen:#2c3556; --muted:#626a85; --line:#dadde8; --soft:#eef0f6; --ring:rgba(176,80,110,.22); --accent:#a94f6c; --accent-ink:#fffafb; --air:#5672a8; --shadow:0 14px 28px -18px rgba(30,40,70,.4); --grain:none; }
 @media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) { --bg:#151925; --card:#202637; --fg:#e9ebf4; --pen:#eef0f8; --muted:#a3aac2; --line:#333b52; --soft:#283045; --ring:rgba(226,142,166,.32); --accent:#e28ea6; --accent-ink:#1c1420; --air:#8ea9dd; --shadow:0 18px 36px -22px rgba(0,0,0,.85); --grain:none; } }
 html:root[data-theme="dark"] { --bg:#151925; --card:#202637; --fg:#e9ebf4; --pen:#eef0f8; --muted:#a3aac2; --line:#333b52; --soft:#283045; --ring:rgba(226,142,166,.32); --accent:#e28ea6; --accent-ink:#1c1420; --air:#8ea9dd; --shadow:0 18px 36px -22px rgba(0,0,0,.85); --grain:none; }
+
+/* Motion */
+@view-transition { navigation: auto; }
+html:root .feed > li { animation: settle 0.6s cubic-bezier(.2,.8,.2,1) backwards; }
+html:root .feed > li:nth-child(2) { animation-delay: 0.08s; }
+html:root .feed > li:nth-child(3) { animation-delay: 0.16s; }
+html:root .feed > li:nth-child(n+4) { animation-delay: 0.24s; }
+@keyframes settle { from { opacity: 0; transform: translateY(26px) scale(0.97); } }
+html:root .btn, html:root .react { transition: transform 0.2s cubic-bezier(.3,1.6,.5,1), background-color 0.25s, color 0.25s; }
+html:root .btn:active, html:root .react:active { transform: scale(0.93); }
+html:root .card { cursor: pointer; }
+
+/* Note reader with liquid blur */
+html:root dialog.reader {
+  width: min(92vw, 34rem); max-height: 86vh; overflow: auto;
+  padding: 0.5rem; border: 0; background: transparent; color: var(--fg); text-align: center;
+  animation: rise-in 0.45s cubic-bezier(.2,1.2,.3,1);
+}
+html:root .reader .card { transform: none; cursor: auto; text-align: left; }
+html:root .reader .thought { font-size: 2rem; line-height: 2.4rem; }
+html:root .reader-close { margin-top: 1rem; padding: 0.6rem 1.6rem; border: 0; border-radius: 99px; background: var(--card); color: var(--fg); font: inherit; cursor: pointer; }
+html:root dialog.reader::backdrop, html:root dialog.dlg::backdrop {
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
+  background:
+    radial-gradient(40% 35% at 25% 30%, rgba(169,79,108,.45), transparent 70%),
+    radial-gradient(45% 40% at 75% 65%, rgba(86,114,168,.5), transparent 70%),
+    radial-gradient(35% 45% at 55% 15%, rgba(175,150,220,.35), transparent 70%),
+    rgba(20,26,45,.3);
+  background-size: 160% 160%;
+  animation: liquid 9s ease-in-out infinite alternate;
+}
+html:root dialog.reader.closing { opacity: 0; transform: translateY(16px) scale(0.96); transition: opacity 0.25s, transform 0.25s; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(30px) scale(0.9); } }
+@keyframes liquid { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html:root .feed > li, html:root dialog.reader, html:root dialog::backdrop { animation: none !important; }
+}
