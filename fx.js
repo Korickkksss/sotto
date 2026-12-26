@@ -113,3 +113,66 @@
     if (e.key === 'Escape' && open && !document.querySelector('.pop, dialog[open]')) shut();
   });
 })();
+
+/* Seal date: a calendar on the page instead of the browser's pop-up picker. */
+(() => {
+  'use strict';
+  const input = document.getElementById('unlock');
+  const seal = document.getElementById('seal');
+  const H = window.Hushtrack;
+  if (!input || !seal || !H) return;
+  const { h, toLocalInput } = H;
+  const box = h('div', { class: 'cal', role: 'group', 'aria-label': 'Opening date and time' });
+  input.type = 'hidden';
+  input.after(box);
+  let view = new Date();   // month on screen
+
+  const value = () => new Date(input.value || Date.now() + 7 * 86400000);
+  function pick(d) { input.value = toLocalInput(d); view = new Date(d); draw(); }
+  const btn = (text, act, props = {}) => h('button', { type: 'button', onclick: act, ...props }, text);
+
+  function draw() {
+    const v = value();
+    const y = view.getFullYear();
+    const m = view.getMonth();
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const at = (days, months = 0) => { const d = new Date(); d.setMonth(d.getMonth() + months); d.setDate(d.getDate() + days); return d; };
+    const turn = n => () => { view = new Date(y, m + n, 1); draw(); };
+    const shift = mins => () => { const d = new Date(v); d.setMinutes(d.getMinutes() + mins); pick(d); };
+    const setTime = hour => () => { const d = new Date(v); d.setHours(hour, 0, 0, 0); pick(d); };
+
+    const cells = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(n => h('span', {}, n));
+    for (let i = 0; i < new Date(y, m, 1).getDay(); i++) cells.push(h('span'));
+    for (let n = 1; n <= new Date(y, m + 1, 0).getDate(); n++) {
+      const day = new Date(y, m, n, v.getHours(), v.getMinutes());
+      cells.push(btn(String(n), () => pick(day), {
+        disabled: new Date(y, m, n) < today,
+        'aria-pressed': String(day.toDateString() === v.toDateString()),
+        'aria-label': day.toDateString()
+      }));
+    }
+
+    box.replaceChildren(
+      h('div', { class: 'cal-row' },
+        btn('Tomorrow', () => pick(at(1))), btn('1 week', () => pick(at(7))),
+        btn('1 month', () => pick(at(0, 1))), btn('1 year', () => pick(at(0, 12)))),
+      h('div', { class: 'cal-row' },
+        btn('‹', turn(-1), { 'aria-label': 'Previous month', disabled: new Date(y, m, 1) <= today }),
+        h('strong', {}, view.toLocaleDateString([], { month: 'long', year: 'numeric' })),
+        btn('›', turn(1), { 'aria-label': 'Next month' })),
+      h('div', { class: 'cal-grid' }, ...cells),
+      h('div', { class: 'cal-row' },
+        btn('Morning', setTime(9)), btn('Noon', setTime(12)), btn('Evening', setTime(18))),
+      h('div', { class: 'cal-row' },
+        btn('−15 min', shift(-15)),
+        h('strong', {}, v.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })),
+        btn('+15 min', shift(15))),
+      h('p', { class: 'cal-out', 'aria-live': 'polite' },
+        v <= new Date() ? 'That time has passed. Pick a later one.' : `Opens ${H.formatDate(v.getTime())}, ${v.getFullYear()}`));
+  }
+
+  // Runs after write.js has filled in its default date.
+  seal.addEventListener('change', () => setTimeout(() => { view = value(); draw(); }, 0));
+  view = value();
+  draw();
+})();

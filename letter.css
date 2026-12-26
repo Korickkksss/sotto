@@ -4,7 +4,7 @@
 html:root {
   --hand: "Caveat", "Segoe Script", cursive;
   --rule: color-mix(in srgb, var(--air) 16%, transparent);
-  --desk: color-mix(in srgb, var(--bg) 92%, #3d4a6b);
+  --desk: color-mix(in srgb, var(--bg) 92%, #5b45a8);
   --margin: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
@@ -43,9 +43,9 @@ html:root body main::after {
   width: 3.6rem;
   height: 3.6rem;
   border-radius: 48% 52% 46% 54% / 53% 47% 55% 45%;
-  background: radial-gradient(circle at 35% 30%, #c9728c, #9c4763 60%, #7a3350);
-  box-shadow: inset 0 0 0 5px rgba(0, 0, 0, 0.12), 0 4px 8px -2px rgba(70, 20, 45, 0.5);
-  color: #ffe9ef;
+  background: radial-gradient(circle at 35% 30%, #a993f0, #6a4fc4 60%, #49338f);
+  box-shadow: inset 0 0 0 5px rgba(0, 0, 0, 0.12), 0 4px 8px -2px rgba(45, 25, 100, 0.5);
+  color: #f4f0ff;
   font: 700 1.9rem/1 var(--hand);
   transform: rotate(-9deg);
   pointer-events: none;
@@ -88,7 +88,7 @@ html:root .thought {
   letter-spacing: 0;
 }
 
-html:root textarea {
+html:root #thought {
   font-family: var(--hand);
   font-size: 1.5rem;
   line-height: 2rem;
@@ -106,10 +106,10 @@ html:root textarea {
   }
 }
 
-/* Palette: ivory paper, navy ink, dusty rose */
-html:root, html:root[data-theme="light"] { --bg:#e9ecf3; --card:#fffdf9; --fg:#252b42; --pen:#2c3556; --muted:#626a85; --line:#dadde8; --soft:#eef0f6; --ring:rgba(176,80,110,.22); --accent:#a94f6c; --accent-ink:#fffafb; --air:#5672a8; --shadow:0 14px 28px -18px rgba(30,40,70,.4); --grain:none; }
-@media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) { --bg:#151925; --card:#202637; --fg:#e9ebf4; --pen:#eef0f8; --muted:#a3aac2; --line:#333b52; --soft:#283045; --ring:rgba(226,142,166,.32); --accent:#e28ea6; --accent-ink:#1c1420; --air:#8ea9dd; --shadow:0 18px 36px -22px rgba(0,0,0,.85); --grain:none; } }
-html:root[data-theme="dark"] { --bg:#151925; --card:#202637; --fg:#e9ebf4; --pen:#eef0f8; --muted:#a3aac2; --line:#333b52; --soft:#283045; --ring:rgba(226,142,166,.32); --accent:#e28ea6; --accent-ink:#1c1420; --air:#8ea9dd; --shadow:0 18px 36px -22px rgba(0,0,0,.85); --grain:none; }
+/* Palette: twilight lavender, plum ink, violet wax */
+html:root, html:root[data-theme="light"] { --bg:#ece9f6; --card:#fefdff; --fg:#27213f; --pen:#33295a; --muted:#655e83; --line:#dcd7ec; --soft:#f1eefa; --ring:rgba(106,79,196,.24); --accent:#634abd; --accent-ink:#ffffff; --air:#7a6bb0; --shadow:0 18px 34px -20px rgba(55,35,110,.45); --grain:none; }
+@media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) { --bg:#14111f; --card:#1f1b30; --fg:#eeebfa; --pen:#f3f0ff; --muted:#ada6c9; --line:#37314f; --soft:#2a2541; --ring:rgba(182,162,255,.3); --accent:#b9a6ff; --accent-ink:#1a1430; --air:#a896e8; --shadow:0 20px 40px -22px rgba(0,0,0,.85); --grain:none; } }
+html:root[data-theme="dark"] { --bg:#14111f; --card:#1f1b30; --fg:#eeebfa; --pen:#f3f0ff; --muted:#ada6c9; --line:#37314f; --soft:#2a2541; --ring:rgba(182,162,255,.3); --accent:#b9a6ff; --accent-ink:#1a1430; --air:#a896e8; --shadow:0 20px 40px -22px rgba(0,0,0,.85); --grain:none; }
 
 /* Motion */
 @view-transition { navigation: auto; }
@@ -133,8 +133,8 @@ html:root .reader {
 html:root .reader::before {
   content: ""; position: fixed; inset: -25%; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(40% 35% at 28% 32%, rgba(169,79,108,.45), transparent 70%),
-    radial-gradient(45% 40% at 72% 65%, rgba(86,114,168,.5), transparent 70%),
+    radial-gradient(40% 35% at 28% 32%, rgba(150,110,230,.45), transparent 70%),
+    radial-gradient(45% 40% at 72% 65%, rgba(90,110,200,.5), transparent 70%),
     radial-gradient(35% 45% at 55% 18%, rgba(175,150,220,.35), transparent 70%);
 }
 html:root .reader-sheet { width: min(100%, 34rem); margin: auto 0; transform-origin: top left; }
@@ -164,3 +164,32 @@ html:root .dlg.dlg-plain { z-index: 1003; }
   html:root body main { animation: none; }
   html:root .card, html:root .btn, html:root .react { transition: none; }
 }
+
+/* ---------- Twilight polish ---------- */
+html:root body {
+  background-image:
+    radial-gradient(60rem 30rem at 0% 0%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
+    radial-gradient(50rem 30rem at 100% 100%, color-mix(in srgb, #e58fb6 16%, transparent), transparent 70%);
+  background-attachment: fixed;
+}
+html:root body main { border: 1px solid var(--line); border-radius: 18px; }
+html:root .card { border-radius: 16px; box-shadow: var(--shadow); }
+html:root button.primary, html:root .btn:not(.outline), html:root .btn-sm:not(.outline):not(.danger), html:root .fab {
+  background: var(--accent); color: var(--accent-ink); border-color: var(--accent); border-radius: 999px;
+}
+html:root button.primary:hover, html:root .btn:not(.outline):hover, html:root .fab:hover { filter: brightness(1.08); }
+html:root .composer input:not([type="checkbox"]), html:root .composer textarea, html:root .search input { border-radius: 14px; }
+html:root .composer input:focus-visible, html:root .composer textarea:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--ring); }
+
+/* ---------- On-page seal calendar ---------- */
+.cal { margin-top: .75rem; padding: .9rem; background: var(--soft); border: 1px solid var(--line); border-radius: 18px; }
+.cal button { font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.cal button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.cal button:disabled { opacity: .3; cursor: default; }
+.cal-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem; margin: .5rem 0; }
+.cal-row button { padding: .35rem .8rem; font-size: .85rem; }
+.cal-row strong { flex: 1; text-align: center; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .25rem; text-align: center; }
+.cal-grid span { font-size: .75rem; color: var(--muted); }
+.cal .cal-grid button { aspect-ratio: 1; padding: 0; border-color: transparent; font-size: .9rem; }
+.cal-out { margin: .6rem 0 0; text-align: center; font-weight: 600; }
