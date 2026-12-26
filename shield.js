@@ -3,6 +3,10 @@
    - Strips control characters from anything typed or pasted.
    - Adds rel="noopener noreferrer" to every link that opens a new tab.
    - Blocks text selection, long-press menus and dragging everywhere except typing fields,\n     so nothing lights up blue when tapped or held.\n   - Shows a shield badge in the page footer. */
+
+// Letter theme: written into <head> while the page is still being read, so it is there before the first paint.
+if (document.readyState === 'loading') document.write('<link rel="stylesheet" href="letter.css?v=3">');
+
 (() => {
   'use strict';
 
@@ -69,9 +73,3 @@
     }).observe(document.body, { childList: true, subtree: true });
   });
 })();
-document.addEventListener('DOMContentLoaded', () => {
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = 'letter.css?v=2';
-  document.head.append(link);
-});
