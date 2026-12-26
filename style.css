@@ -1,47 +1,48 @@
 /* Anonynote
-   Ink on paper by day, ink-violet night after dark. One accent: ballpoint blue.
-   Notes are written in pen; the song on each note glows through the card. */
+   A letter and an old record. Aged paper, sepia ink, a postage-stamp red,
+   and airmail stripes. After dark it is lamplight, not midnight. */
 
 :root {
-  --bg: #f5f3fa;
-  --card: #ffffff;
-  --fg: #17142b;
-  --pen: #1f2670;
-  --muted: #6a6683;
-  --line: #e3dff0;
-  --soft: #eeebf7;
-  --ring: rgba(59, 63, 230, 0.2);
-  --accent: #3b3fe6;
-  --accent-ink: #ffffff;
-  --shadow: 0 1px 0 rgba(23, 20, 43, 0.04), 0 14px 34px -20px rgba(45, 35, 140, 0.35);
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .06 0 0 0 0 .2 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E");
-  --sans: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bg: #efe4cb;
+  --card: #fbf6e9;
+  --fg: #2b2118;
+  --pen: #3a2616;
+  --muted: #6e5a40;
+  --line: #d9c8a3;
+  --soft: #e8dbbd;
+  --ring: rgba(181, 52, 42, 0.22);
+  --accent: #b5342a;
+  --accent-ink: #fff8ec;
+  --air: #2a5ea8;
+  --shadow: 0 1px 0 rgba(60, 40, 10, 0.06), 0 14px 28px -18px rgba(80, 50, 10, 0.5);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E");
+  --sans: "Newsreader", Georgia, "Times New Roman", serif;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0d0b1a; --card: #15122a; --fg: #f3f1fb; --pen: #e9e7ff; --muted: #9a95b5;
-    --line: #2a2645; --soft: #1c1936; --ring: rgba(160, 167, 255, 0.3);
-    --accent: #a0a7ff; --accent-ink: #0d0b1a;
-    --shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.8);
-    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.1'/%3E%3C/svg%3E");
+    --bg: #1d1710; --card: #272017; --fg: #f1e6cf; --pen: #f4e9d2; --muted: #b8a282;
+    --line: #3b3022; --soft: #2e261b; --ring: rgba(229, 112, 95, 0.32);
+    --accent: #e5705f; --accent-ink: #1d1710; --air: #6fa0e0;
+    --shadow: 0 18px 36px -22px rgba(0, 0, 0, 0.85);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .7 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E");
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #0d0b1a; --card: #15122a; --fg: #f3f1fb; --pen: #e9e7ff; --muted: #9a95b5;
-  --line: #2a2645; --soft: #1c1936; --ring: rgba(160, 167, 255, 0.3);
-  --accent: #a0a7ff; --accent-ink: #0d0b1a;
-  --shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.8);
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.1'/%3E%3C/svg%3E");
+  --bg: #1d1710; --card: #272017; --fg: #f1e6cf; --pen: #f4e9d2; --muted: #b8a282;
+  --line: #3b3022; --soft: #2e261b; --ring: rgba(229, 112, 95, 0.32);
+  --accent: #e5705f; --accent-ink: #1d1710; --air: #6fa0e0;
+  --shadow: 0 18px 36px -22px rgba(0, 0, 0, 0.85);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .7 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E");
 }
 
 :root[data-theme="light"] {
-  --bg: #f5f3fa; --card: #ffffff; --fg: #17142b; --pen: #1f2670; --muted: #6a6683;
-  --line: #e3dff0; --soft: #eeebf7; --ring: rgba(59, 63, 230, 0.2);
-  --accent: #3b3fe6; --accent-ink: #ffffff;
-  --shadow: 0 1px 0 rgba(23, 20, 43, 0.04), 0 14px 34px -20px rgba(45, 35, 140, 0.35);
+  --bg: #efe4cb; --card: #fbf6e9; --fg: #2b2118; --pen: #3a2616; --muted: #6e5a40;
+  --line: #d9c8a3; --soft: #e8dbbd; --ring: rgba(181, 52, 42, 0.22);
+  --accent: #b5342a; --accent-ink: #fff8ec; --air: #2a5ea8;
+  --shadow: 0 1px 0 rgba(60, 40, 10, 0.06), 0 14px 28px -18px rgba(80, 50, 10, 0.5);
 }
 
 html { color-scheme: light dark; }
@@ -75,8 +76,8 @@ body {
   background-image: var(--grain);
   color: var(--fg);
   font-family: var(--sans);
-  font-size: 1rem;
-  line-height: 1.55;
+  font-size: 1.06rem;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.25s, color 0.25s;
 }
@@ -121,16 +122,17 @@ a { color: inherit; }
   text-decoration: none;
 }
 
-/* Three bars: a voice, a sound wave. The same mark as the welcome screen. */
+/* A small envelope beside the name. */
 .wordmark::before {
   content: "";
   flex: none;
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 1.3rem;
+  height: 0.9rem;
+  border: 1.5px solid var(--accent);
+  border-radius: 2px;
   background:
-    linear-gradient(var(--accent), var(--accent)) 0 50% / 0.22rem 45% no-repeat,
-    linear-gradient(var(--accent), var(--accent)) 50% 50% / 0.22rem 100% no-repeat,
-    linear-gradient(var(--accent), var(--accent)) 100% 50% / 0.22rem 70% no-repeat;
+    linear-gradient(to bottom right, transparent 47%, var(--accent) 48% 54%, transparent 55%) 0 0 / 50% 65% no-repeat,
+    linear-gradient(to bottom left, transparent 47%, var(--accent) 48% 54%, transparent 55%) 100% 0 / 50% 65% no-repeat;
 }
 
 .nav-right { display: flex; align-items: center; gap: 1.25rem; }
@@ -369,31 +371,12 @@ a { color: inherit; }
   overflow: hidden;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 6px;
   box-shadow: var(--shadow);
   transition: border-color 0.2s;
 }
 
 .card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-
-/* The album art of the pinned song glows softly behind the card. */
-.card.has-art::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  right: -2.5rem;
-  bottom: -3.5rem;
-  width: 12rem;
-  height: 12rem;
-  background: var(--art) center / cover;
-  border-radius: 50%;
-  filter: blur(30px) saturate(1.5);
-  opacity: 0.42;
-  pointer-events: none;
-}
-
-:root[data-theme="dark"] .card.has-art::before { opacity: 0.55; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card.has-art::before { opacity: 0.55; } }
 
 .card-head {
   display: flex;
@@ -422,14 +405,13 @@ a { color: inherit; }
 
 .opened-tag { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.85rem; }
 
-/* Sealed: an envelope. Hatched lining, dashed edge, the countdown in ink blue. */
+/* Sealed: an airmail envelope, with the striped border. */
 
 .card.sealed {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
-  background:
-    repeating-linear-gradient(135deg, transparent 0 11px, color-mix(in srgb, var(--accent) 7%, transparent) 11px 12px),
-    var(--card);
+  border: 8px solid transparent;
+  border-image: repeating-linear-gradient(-45deg, var(--accent) 0 14px, var(--card) 14px 24px, var(--air) 24px 38px, var(--card) 38px 48px) 8;
+  border-radius: 0;
+  background: var(--card);
 }
 
 .sealed-label { margin: 0; color: var(--muted); font-size: 0.9rem; }
@@ -539,21 +521,27 @@ a { color: inherit; }
 
 .card-actions .text-btn { font-size: 0.82rem; }
 
-/* Album art as a record: round, with a spindle hole, turning while the song plays. */
+/* The song's album art is a postage stamp. In the mini-player it is a record that turns. */
 
-.song .art, .mp-row .art {
+.song .art {
+  flex: none;
+  box-sizing: border-box;
+  width: 3rem;
+  height: 3.6rem;
+  padding: 6px;
+  border-radius: 0;
+  background: radial-gradient(circle at 0 0, transparent 3.5px, #fffdf6 4px) 0 0 / 10px 10px;
+  filter: drop-shadow(0 1px 1.5px rgba(60, 40, 10, 0.4));
+}
+
+.mp-row .art {
   border-radius: 50%;
   border: 2px solid color-mix(in srgb, var(--fg) 14%, transparent);
   -webkit-mask: radial-gradient(circle at center, transparent 0 0.2rem, #000 calc(0.2rem + 0.5px));
   mask: radial-gradient(circle at center, transparent 0 0.2rem, #000 calc(0.2rem + 0.5px));
 }
 
-.song .art { width: 3rem; height: 3rem; }
-
-.song:has(.play-btn.is-open) .art,
-.miniplayer:has(.play-btn.is-open) .art {
-  animation: spin 7s linear infinite;
-}
+.miniplayer:has(.play-btn.is-open) .art { animation: spin 7s linear infinite; }
 
 /* Equalizer (sample card on the landing page) */
 
@@ -715,13 +703,13 @@ button.primary:active { transform: scale(0.99); }
 :root .fab { background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--accent) 70%, transparent); }
 :root .fab-tip { background: var(--fg); color: var(--bg); }
 
-.miniplayer { background: color-mix(in srgb, var(--card) 86%, transparent); box-shadow: 0 -12px 32px -20px rgba(45, 35, 140, 0.45); }
+.miniplayer { background: color-mix(in srgb, var(--card) 86%, transparent); box-shadow: 0 -12px 32px -20px rgba(80, 50, 10, 0.5); }
 .miniplayer .mp-seek::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--line) var(--p, 0%)); }
 .miniplayer .mp-seek::-moz-range-progress { background: var(--accent); }
 .miniplayer .mp-seek::-webkit-slider-thumb { background: var(--accent); }
 .miniplayer .mp-seek::-moz-range-thumb { background: var(--accent); }
 
-.seg button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 4px 10px -6px rgba(45, 35, 140, 0.4); }
+.seg button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 4px 10px -6px rgba(80, 50, 10, 0.4); }
 
 .avatar { background: var(--accent); color: var(--accent-ink); }
 .progress i::after { background: var(--accent); }
@@ -736,7 +724,6 @@ button.primary:active { transform: scale(0.99); }
   .nav-right { gap: 0.9rem; }
   .landing { padding-top: 3rem; }
   .search button { padding: 0.7rem 1rem; }
-  .card.has-art::before { width: 9rem; height: 9rem; filter: blur(24px) saturate(1.5); }
 }
 
 /* ---------- Reduced motion ---------- */
@@ -811,7 +798,7 @@ a, button, [role="button"], label, summary, .play-btn, .pill, .btn-sm, .btn { to
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  box-shadow: 0 18px 36px -16px rgba(30, 20, 120, 0.55);
+  box-shadow: 0 18px 36px -16px rgba(60, 35, 10, 0.6);
   -webkit-mask: radial-gradient(circle at center, transparent 0 0.6rem, #000 calc(0.6rem + 0.5px));
   mask: radial-gradient(circle at center, transparent 0 0.6rem, #000 calc(0.6rem + 0.5px));
 }
@@ -831,3 +818,36 @@ a, button, [role="button"], label, summary, .play-btn, .pill, .btn-sm, .btn { to
 .note-card:has(.song .play-btn.is-open) .record .disc { animation: spin 9s linear infinite; }
 
 .read-more { margin-top: 0.8rem; }
+
+/* ---------- The letter ---------- */
+
+/* An airmail stripe along the very top of every page. */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 200;
+  height: 6px;
+  pointer-events: none;
+  background: repeating-linear-gradient(-45deg, var(--accent) 0 14px, var(--card) 14px 24px, var(--air) 24px 38px, var(--card) 38px 48px);
+}
+
+.card-to { font-family: var(--hand); font-size: 1.45rem; font-weight: 700; line-height: 1.1; color: var(--fg); }
+.card-to a { text-decoration: none; }
+.card-to a:hover { text-decoration: underline; }
+.card-head .when { font-style: italic; }
+
+.signoff {
+  margin: 0.9rem 0 0;
+  color: var(--muted);
+  font-family: var(--hand);
+  font-size: 1.25rem;
+  line-height: 1;
+  text-align: right;
+}
+
+.search, .seg { border-radius: 10px; }
+textarea, .field input[type="text"], input[type="datetime-local"] { border-radius: 8px; }
+.capsule, .stat, .admin-row, .setting, .chip, .stalk-row, .name-panel, .editor { border-radius: 8px; }

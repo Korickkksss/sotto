@@ -21,7 +21,7 @@
 
   const fonts = document.createElement('link');
   fonts.rel = 'stylesheet';
-  fonts.href = 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Gaegu:wght@400;700&display=swap';
+  fonts.href = 'https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Gaegu:wght@400;700&display=swap';
   document.head.append(fonts);
 
   /* ---------- Theme (applied immediately) ---------- */
@@ -1159,7 +1159,7 @@
     card.append(
       h('div', { class: 'card-head' },
         h('div', { class: 'card-head-main' },
-          h('span', { class: 'card-to' }, 'For ', nameLink(post.to), opts.stalk ? stalkButton(post.to) : null),
+          h('span', { class: 'card-to' }, 'Dear ', nameLink(post.to), ',', opts.stalk ? stalkButton(post.to) : null),
           h('span', { class: 'when', title: new Date(post.createdAt).toLocaleString() }, whenText(post.createdAt))
         )
       )
@@ -1186,9 +1186,11 @@
       const body = h('div', { class: 'card-body' });
       if (opts.full) {
         body.append(h('p', { class: 'thought full' }, post.thought));
+        body.append(h('p', { class: 'signoff' }, '— anonymous'));
       } else {
         const pv = previewOf(post.thought);
         body.append(h('p', { class: pv.cut ? 'thought preview' : 'thought' }, pv.text));
+        if (!pv.cut) body.append(h('p', { class: 'signoff' }, '— anonymous'));
         body.append(h('a', { class: 'read-more', href: noteUrl(post) }, pv.cut ? 'Read more' : 'Open note'));
       }
       if (post.unlockAt) {
