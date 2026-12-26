@@ -438,7 +438,7 @@
 
     function paint(pop) {
       const set = (btn, n, on, singular, plural_) => {
-        btn.querySelector('.n').textContent = n ? fmt(n) : '';
+        btn.querySelector('.n').textContent = fmt(n);
         btn.classList.toggle('on', on);
         if (on !== null) btn.setAttribute('aria-pressed', String(on));
         btn.setAttribute('aria-label', `${on ? 'Remove ' : ''}${singular}, ${plural(n, singular.toLowerCase() === 'heart' ? 'heart' : 'like', plural_)}`);
@@ -454,8 +454,23 @@
     }
     paint();
 
+    let touched = false;
+    const busy = new Set();
+    // The same note can be on screen twice (in the feed and opened on top), so keep both copies in step.
+    document.addEventListener('ht:reacted', e => {
+      if (e.detail.id !== String(post.id)) return;
+      const { kind, r } = e.detail;
+      touched = true;
+      counts[kind === 'heart' ? 'myHeart' : 'myLike'] = r.on;
+      counts.hearts = r.hearts; counts.likes = r.likes;
+      paint();
+    });
+
     async function react(kind) {
       if (!data.canInteract()) return fail(Object.assign(new Error('Log in to react.'), { needsLogin: true }));
+      if (busy.has(kind)) return; // still saving the last tap
+      busy.add(kind);
+      touched = true;
       const mine = kind === 'heart' ? 'myHeart' : 'myLike';
       const total = kind === 'heart' ? 'hearts' : 'likes';
       const prev = { ...counts };
@@ -464,8 +479,9 @@
       paint(counts[mine] ? kind : null);
       try {
         const r = await data.react(post.id, kind);
-        counts[mine] = r.on; counts.hearts = r.hearts; counts.likes = r.likes;
+        document.dispatchEvent(new CustomEvent('ht:reacted', { detail: { id: String(post.id), kind, r } }));
       } catch (e) { counts = prev; fail(e); }
+      busy.delete(kind);
       paint();
     }
     heart.addEventListener('click', () => react('heart'));
@@ -484,7 +500,12 @@
     }
     talk.addEventListener('click', () => setOpen(holder.hidden));
 
-    data.engagement(post.id).then(c => { counts = { ...counts, ...c }; paint(); });
+    data.engagement(post.id).then(c => {
+      // A tap made while the counts were loading is newer than what just arrived.
+      if (touched) { counts.comments = c.comments; counts.views = c.views; }
+      else counts = { ...counts, ...c };
+      paint();
+    });
     if (opts.full) setOpen(true);
 
     watchView(card, async () => {
