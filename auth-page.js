@@ -83,6 +83,25 @@
   // starts and ends with a letter or number, and never has two dots in a row.
   const validName = v => /^[A-Za-z0-9][A-Za-z0-9._-]{1,28}[A-Za-z0-9]$/.test(v) && !v.includes('..');
 
+  /* ---------- Cloudflare Turnstile (bot check) ---------- */
+
+  let captchaToken, captchaId;
+  const resetCaptcha = () => {
+    captchaToken = undefined;
+    if (captchaId !== undefined) window.turnstile.reset(captchaId);
+  };
+  const script = document.createElement('script');
+  script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  script.onload = () => {
+    captchaId = window.turnstile.render('#captcha', {
+      sitekey: '0x4AAAAAAHCEAlWb9NwY-XYg',
+      callback: token => { captchaToken = token; },
+      'expired-callback': () => { captchaToken = undefined; }
+    });
+  };
+  script.onerror = () => { msg.textContent = 'The security check couldn’t load. Check your connection and reload the page.'; };
+  document.head.append(script);
+
   form.addEventListener('submit', async e => {
     e.preventDefault();
     msg.textContent = '';
@@ -94,17 +113,19 @@
         : 'Enter your username.', userEl);
     }
     if (!password) return fail('Enter your password.', pwEl);
-    if (mode === 'signup' && password.length < 8) return fail('Use at least 8 characters for your password.', pwEl);
+    if (mode === 'signup' && password.length < 10) return fail('Use at least 10 characters for your password.', pwEl);
+
+    if (captchaId !== undefined && !captchaToken) return fail('Please wait for the security check to finish.');
 
     submit.disabled = true;
     const label = submit.textContent;
     submit.textContent = mode === 'signup' ? 'Creating account…' : 'Logging in…';
     try {
       if (mode === 'login') {
-        await A.signIn(name, password);
+        await A.signIn(name, password, captchaToken);
         go(name, false);
       } else {
-        const { needsConfirm } = await A.signUp(name, password);
+        const { needsConfirm } = await A.signUp(name, password, captchaToken);
         if (needsConfirm) {
           setMode('login');
           msg.textContent = 'Account created, but sign-in is switched off until the site owner turns off “Confirm email” in Supabase.';
@@ -115,6 +136,7 @@
     } catch (error) {
       fail(error.message);
     } finally {
+      resetCaptcha();
       submit.disabled = false;
       submit.textContent = COPY[mode].cta;
     }

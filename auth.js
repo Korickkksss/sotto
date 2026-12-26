@@ -71,6 +71,7 @@
 
   function friendly(error) {
     const m = String((error && error.message) || error || '');
+    if (/captcha/i.test(m)) return 'The security check didn’t pass. Please try again.';
     if (/invalid login credentials/i.test(m)) return 'Username or password is incorrect.';
     if (/email not confirmed/i.test(m)) return 'This account can’t sign in yet. The site owner needs to turn off “Confirm email” in Supabase.';
     if (/already registered|already exists/i.test(m)) return 'That username is taken. Pick another one.';
@@ -79,7 +80,7 @@
     if (/database error/i.test(m)) return 'Sign up hit a database problem. The site owner needs to run the latest supabase.sql in Supabase (SQL Editor), then try again.';
     if (/signups? (are )?(not allowed|disabled)/i.test(m)) return 'New sign ups are switched off in Supabase (Authentication > Sign In / Providers).';
     if (/failed to fetch|networkerror|load failed/i.test(m)) return 'Couldn’t reach the server. Check your connection and try again.';
-    if (/password/i.test(m) && /(short|least|weak)/i.test(m)) return 'Choose a longer password (8 characters or more).';
+    if (/password/i.test(m) && /(short|least|weak)/i.test(m)) return 'Choose a longer password (10 characters or more).';
     return m || 'Something went wrong. Try again.';
   }
 
@@ -101,21 +102,21 @@
 
     devAdmin: DEV ? DEV_ADMIN : null,
 
-    signIn: (name, password) => wrap(async () => {
+    signIn: (name, password, captchaToken) => wrap(async () => {
       if (DEV && String(name).trim().toLowerCase() === DEV_ADMIN.username && password === DEV_ADMIN.password) {
         try { localStorage.setItem(DEV_KEY, 'Admin'); } catch { /* unavailable */ }
         session = devSession('Admin');
         notify('SIGNED_IN');
         return;
       }
-      const { error } = await need().signInWithPassword({ email: toEmail(name), password });
+      const { error } = await need().signInWithPassword({ email: toEmail(name), password, options: { captchaToken } });
       if (error) throw error;
     }),
 
-    signUp: (name, password) => wrap(async () => {
+    signUp: (name, password, captchaToken) => wrap(async () => {
       const { data, error } = await need().signUp({
         email: toEmail(name), password,
-        options: { data: { username: String(name).trim() } }
+        options: { data: { username: String(name).trim() }, captchaToken }
       });
       if (error) throw error;
       // Supabase hides duplicates by returning a user with no identities.

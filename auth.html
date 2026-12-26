@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://itunes.apple.com 'sha256-k6toKtLsw14XX0PurxsHT4+5KJ01SPrPp1oPEuBL5Zs=' 'sha256-lUsDttMgjuO0VdaHMkskLgc5dyV8QmnWArLdnTX4vpI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self' https://itunes.apple.com https://*.supabase.co wss://*.supabase.co; frame-src https://open.spotify.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://cdn.jsdelivr.net https://itunes.apple.com 'sha256-k6toKtLsw14XX0PurxsHT4+5KJ01SPrPp1oPEuBL5Zs=' 'sha256-lUsDttMgjuO0VdaHMkskLgc5dyV8QmnWArLdnTX4vpI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self' https://itunes.apple.com https://*.supabase.co wss://*.supabase.co; frame-src https://challenges.cloudflare.com https://open.spotify.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <script src="shield.js?v=20261221n"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -18,7 +18,7 @@
   <script src="core.js?v=20261221n"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script defer src="config.js?v=20261221n"></script>
-  <script defer src="auth.js?v=20261221n"></script>
+  <script defer src="auth.js?v=20261226t"></script>
 </head>
 <body class="ob">
   <main class="auth-main">
@@ -45,8 +45,10 @@
           <input id="password" type="password" autocomplete="current-password" placeholder="Password">
           <button type="button" class="text-btn" id="pw-toggle" aria-controls="password">Show</button>
         </div>
-        <p class="hint" id="pw-hint" hidden>Use at least 8 characters.</p>
+        <p class="hint" id="pw-hint" hidden>Use at least 10 characters.</p>
       </div>
+
+      <div id="captcha"></div>
 
       <p id="msg" class="error" role="alert" aria-live="assertive"></p>
       <button type="submit" class="primary" id="submit">Log in</button>
@@ -55,6 +57,6 @@
     <a class="text-link center" href="index.html">Continue without an account</a>
   </main>
 
-  <script src="auth-page.js?v=20261221n" defer></script>
+  <script src="auth-page.js?v=20261226t" defer></script>
 </body>
 </html>

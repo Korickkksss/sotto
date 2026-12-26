@@ -25,7 +25,7 @@
     }
 
     const nameIn = h('input', { id: 'dn', type: 'text', maxlength: '30', value: A.displayName(u), autocomplete: 'nickname' });
-    const pwIn = h('input', { id: 'np', type: 'password', minlength: '8', autocomplete: 'new-password', placeholder: 'At least 8 characters' });
+    const pwIn = h('input', { id: 'np', type: 'password', minlength: '10', autocomplete: 'new-password', placeholder: 'At least 10 characters' });
 
     const nameForm = h('form', {
       class: 'field',
@@ -42,7 +42,7 @@
       class: 'field',
       onsubmit: async e => {
         e.preventDefault();
-        if (pwIn.value.length < 8) { say('Use at least 8 characters for your password.'); return pwIn.focus(); }
+        if (pwIn.value.length < 10) { say('Use at least 10 characters for your password.'); return pwIn.focus(); }
         try { await A.updatePassword(pwIn.value); pwIn.value = ''; say('Password updated.'); } catch (error) { say(error.message); }
       }
     }, h('label', { for: 'np' }, 'New password'),
