@@ -5,7 +5,7 @@
    - Blocks text selection, long-press menus and dragging everywhere except typing fields,\n     so nothing lights up blue when tapped or held.\n   - Shows a shield badge in the page footer. */
 
 // Letter theme: written into <head> while the page is still being read, so it is there before the first paint.
-if (document.readyState === 'loading') document.write('<link rel="stylesheet" href="letter.css?v=6"><script defer src="fx.js?v=3"></script>');
+if (document.readyState === 'loading') document.write('<link rel="stylesheet" href="letter.css?v=7"><script defer src="fx.js?v=3"></script>');
 
 (() => {
   'use strict';
