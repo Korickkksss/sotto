@@ -8,6 +8,7 @@ html:root {
   --margin: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
+html { scrollbar-gutter: stable; }
 html:root body { background-color: var(--desk); }
 
 /* The sheet of paper */
@@ -24,11 +25,11 @@ html:root body main {
     var(--card);
   border-radius: 3px;
   box-shadow: 0 2px 3px rgba(30, 40, 70, 0.18), 0 30px 50px -28px rgba(30, 40, 70, 0.6);
-  animation: unfold 0.9s var(--ease) backwards;
+  animation: unfold 0.35s var(--ease) backwards;
 }
 
 @keyframes unfold {
-  from { opacity: 0; transform: perspective(900px) rotateX(-14deg) translateY(24px); }
+  from { opacity: 0; transform: translateY(10px); }
 }
 
 /* Wax seal closing the letter */
@@ -72,10 +73,13 @@ html:root .landing .headline::before {
 html:root .card {
   background: repeating-linear-gradient(to bottom, transparent 0 1.95rem, var(--rule) 1.95rem 2rem), var(--card);
   transform: rotate(-0.5deg);
-  transition: transform 0.3s var(--ease), box-shadow 0.3s;
+  transition: transform 0.35s var(--ease), box-shadow 0.3s, border-color 0.2s;
 }
 html:root .feed > li:nth-child(even) .card { transform: rotate(0.6deg); }
-html:root .card:hover, html:root .feed > li:nth-child(even) .card:hover { transform: none; }
+@media (hover: hover) {
+  html:root .card:hover, html:root .feed > li:nth-child(even) .card:hover { transform: none; }
+}
+html:root .feed > li .card.has-more:has(.card-body:active) { transform: scale(0.99); transition-duration: 0.12s; }
 
 html:root .thought {
   font-family: var(--hand);
@@ -109,45 +113,54 @@ html:root[data-theme="dark"] { --bg:#151925; --card:#202637; --fg:#e9ebf4; --pen
 
 /* Motion */
 @view-transition { navigation: auto; }
-html:root .feed > li { animation: settle 0.6s cubic-bezier(.2,.8,.2,1) backwards; }
-html:root .feed > li:nth-child(2) { animation-delay: 0.08s; }
-html:root .feed > li:nth-child(3) { animation-delay: 0.16s; }
-html:root .feed > li:nth-child(n+4) { animation-delay: 0.24s; }
-@keyframes settle { from { opacity: 0; transform: translateY(26px) scale(0.97); } }
-html:root .btn, html:root .react { transition: transform 0.2s cubic-bezier(.3,1.6,.5,1), background-color 0.25s, color 0.25s; }
+html:root .feed > li { animation: settle 0.35s cubic-bezier(.2,.8,.2,1) backwards; }
+html:root .feed > li:nth-child(2) { animation-delay: 0.04s; }
+html:root .feed > li:nth-child(3) { animation-delay: 0.08s; }
+html:root .feed > li:nth-child(n+4) { animation-delay: 0.12s; }
+@keyframes settle { from { opacity: 0; transform: translateY(12px); } }
+html:root .btn, html:root .react { transition: transform 0.2s cubic-bezier(.3,1.6,.5,1), background-color 0.25s, color 0.25s, border-color 0.25s, opacity 0.2s; }
 html:root .btn:active, html:root .react:active { transform: scale(0.93); }
-html:root .card { cursor: pointer; }
 
 /* Floating note with liquid blur */
 html.reading, html.reading body { overflow: hidden; }
 html:root .reader {
   position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center;
   overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: max(1.5rem, env(safe-area-inset-top)) 4vw 2rem;
-  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
-  background: rgba(20,26,45,.35);
-  animation: fade 0.45s ease both;
+  background: rgba(20,26,45,.72);
+  animation: fade 0.25s ease both;
 }
-/* The liquid moves by transform only, which phones can animate without stutter. */
+/* Soft colour wash behind the note. It stays still so scrolling and opening stay smooth. */
 html:root .reader::before {
   content: ""; position: fixed; inset: -25%; z-index: -1; pointer-events: none;
   background:
     radial-gradient(40% 35% at 28% 32%, rgba(169,79,108,.45), transparent 70%),
     radial-gradient(45% 40% at 72% 65%, rgba(86,114,168,.5), transparent 70%),
     radial-gradient(35% 45% at 55% 18%, rgba(175,150,220,.35), transparent 70%);
-  animation: liquid 11s ease-in-out infinite alternate;
 }
 html:root .reader-sheet { width: min(100%, 34rem); margin: auto 0; transform-origin: top left; }
 html:root .reader .card { transform: none; transition: none; animation: none; cursor: auto; box-shadow: 0 40px 70px -25px rgba(10,15,40,.7); }
 html:root .reader .thought { font-size: 2rem; line-height: 2.4rem; }
 html:root .reader-wait { text-align: center; color: #fff; font: 700 2rem var(--hand); }
 html:root .reader-close { flex: none; margin-top: 1.25rem; padding: 0.6rem 1.8rem; border: 0; border-radius: 99px; background: var(--card); color: var(--fg); font: inherit; cursor: pointer; }
-html:root .reader.closing { opacity: 0; transition: opacity 0.38s ease; animation: none; pointer-events: none; }
+html:root .reader.closing { opacity: 0; transition: opacity 0.26s ease; animation: none; pointer-events: none; }
 html:root .pop { z-index: 1001; }
 html:root .toast { z-index: 1002; }
 html:root dialog.dlg::backdrop { -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); background: rgba(20,26,45,.35); }
 @keyframes fade { from { opacity: 0; } }
-@keyframes liquid { from { transform: translate(-6%, -4%) scale(1); } to { transform: translate(6%, 5%) scale(1.12); } }
 
 @media (prefers-reduced-motion: reduce) {
   html:root .feed > li, html:root .reader, html:root .reader::before { animation: none !important; }
+}
+
+/* The full note fades in once, without replaying the note page's staggered entrance. */
+html:root .reader .note-card :is(.card-head, .thought, .opened-tag, .song, .sealed-count) { animation: none; }
+html:root .dlg.dlg-plain { z-index: 1003; }
+
+/* Where pages cross-fade already, a second "unfold" on top looks like a stutter. */
+@supports (view-transition-name: none) {
+  html:root body main { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root body main { animation: none; }
+  html:root .card, html:root .btn, html:root .react { transition: none; }
 }

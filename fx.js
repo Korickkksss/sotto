@@ -8,22 +8,30 @@
   // The move that makes `el` sit exactly over `from`.
   function over(el, from) {
     const to = el.getBoundingClientRect();
-    return `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
+    // One scale for both axes, so the text never looks squashed or stretched.
+    return `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`;
   }
 
   function remove() {
     if (!open) return;
     const { layer, last, sheet, source } = open;
     open = null;
+    // If closed mid-animation, start from where the sheet is now, but measure it at rest.
+    const now = getComputedStyle(sheet).transform;
+    sheet.getAnimations().forEach(a => a.cancel());
     layer.classList.add('closing');
     document.documentElement.classList.remove('reading');
     const home = source.isConnected ? over(sheet, source.getBoundingClientRect()) : 'translateY(30px) scale(.95)';
-    sheet.animate([{ transform: 'none', opacity: 1 }, { transform: home, opacity: 0 }], { duration: time(380), easing: EASE, fill: 'forwards' });
-    setTimeout(() => layer.remove(), time(400));
+    sheet.animate([{ transform: now, opacity: 1 }, { transform: home, opacity: 0 }], { duration: time(260), easing: EASE, fill: 'forwards' });
+    setTimeout(() => layer.remove(), time(280));
+    behind().forEach(el => { el.inert = false; });
     if (last && last.isConnected) last.focus({ preventScroll: true });
   }
   // Closing goes through history so the phone's back button also closes the note.
-  const shut = () => { if (open) history.back(); };
+  // The flag stops a double tap or double Escape from going back two pages.
+  const shut = () => { if (open && !open.closing) { open.closing = true; history.back(); } };
+  // Page content behind the note; made inert so Tab stays inside the note.
+  const behind = () => document.querySelectorAll('body > header, body > nav, body > main, body > footer');
   window.addEventListener('popstate', remove);
 
   async function float(id, link, source) {
@@ -46,8 +54,9 @@
     history.pushState({ reader: id }, '');
     document.documentElement.classList.add('reading');
     document.body.append(layer);
+    behind().forEach(el => { el.inert = true; });
     close.focus({ preventScroll: true });
-    const lift = sheet.animate([{ transform: over(sheet, source.getBoundingClientRect()) }, { transform: 'none' }], { duration: time(520), easing: EASE });
+    const lift = sheet.animate([{ transform: over(sheet, source.getBoundingClientRect()) }, { transform: 'none' }], { duration: time(340), easing: EASE });
 
     try {
       const post = await H.data.get(id);
@@ -58,19 +67,19 @@
       const before = sheet.getBoundingClientRect();
       const full = H.buildCard(post, { full: true });
       sheet.replaceChildren(full);
-      // Unfold: slide from where the short card was and reveal the rest of the letter.
+      // Unfold: slide from where the short card was and fade the full letter in.
       const after = sheet.getBoundingClientRect();
-      const hidden = Math.max(0, after.height - before.height);
-      sheet.animate([{ transform: `translateY(${before.top - after.top}px)` }, { transform: 'none' }], { duration: time(550), easing: EASE });
-      full.animate([{ clipPath: `inset(0 0 ${hidden}px 0)`, opacity: 0.4 }, { clipPath: 'inset(0 0 0 0)', opacity: 1 }], { duration: time(550), easing: EASE });
+      sheet.animate([{ transform: `translateY(${before.top - after.top}px)` }, { transform: 'none' }], { duration: time(320), easing: EASE });
+      full.animate([{ opacity: 0.85 }, { opacity: 1 }], { duration: time(320), easing: EASE });
     } catch (e) {
+      if (!open || open.layer !== layer) return;
       sheet.replaceChildren(H.h('p', { class: 'reader-wait' }, (e && e.message) || 'Couldn’t open this note.'));
     }
   }
 
   // Capture phase: runs before the card's own "go to the note page" handler.
   document.addEventListener('click', e => {
-    if (!window.Hushtrack || e.metaKey || e.ctrlKey || e.shiftKey || open && open.layer.contains(e.target)) return;
+    if (!window.Hushtrack || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || open && open.layer.contains(e.target)) return;
     const card = e.target.closest && e.target.closest('.card');
     if (!card) return;
     const link = card.querySelector('a.read-more');

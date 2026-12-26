@@ -3,7 +3,7 @@
 @keyframes grow { from { transform: scaleY(0); } }
 @keyframes sway { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.6); } }
 @keyframes ring { 0% { transform: scale(0.6); opacity: 0.3; } 100% { transform: scale(5.5); opacity: 0; } }
-@keyframes focus-in { from { opacity: 0; filter: blur(14px); transform: scale(1.04); } }
+@keyframes focus-in { from { opacity: 0; transform: scale(1.02); } }
 @keyframes blink { 50% { opacity: 0; } }
 @keyframes pin {
   0% { opacity: 0; transform: translateY(-18px); }
@@ -43,8 +43,6 @@ button.btn { border: 0; }
   inset: 0;
   z-index: 40;
   background: rgba(0, 0, 0, 0.4);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.3s var(--ease), visibility 0s 0.3s;
@@ -64,10 +62,11 @@ button.btn { border: 0; }
   background: var(--bg);
   border-right: 1px solid var(--line);
   transform: translateX(-102%);
-  transition: transform 0.35s var(--ease);
+  visibility: hidden;
+  transition: transform 0.35s var(--ease), visibility 0s 0.35s;
 }
 
-.menu-open .drawer { transform: none; }
+.menu-open .drawer { transform: none; visibility: visible; transition-delay: 0s; }
 
 .drawer-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.75rem; }
 
@@ -530,9 +529,9 @@ button.primary:disabled { opacity: 0.5; cursor: progress; }
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-color: var(--muted);
-  transition: text-decoration-color 0.2s, letter-spacing 0.3s var(--ease);
+  transition: text-decoration-color 0.2s;
 }
-.read-more:hover { text-decoration-color: var(--fg); letter-spacing: 0.01em; }
+.read-more:hover { text-decoration-color: var(--fg); }
 
 .note-page { padding-bottom: 4rem; }
 
@@ -548,20 +547,20 @@ button.primary:disabled { opacity: 0.5; cursor: progress; }
 .back-link:hover { color: var(--fg); transform: translateX(-3px); }
 
 /* The note opens: the card lifts in, the words come into focus, the song rises last. */
-.note-card { animation: note-open 0.75s var(--ease) both; }
-.note-card .card-head { animation: fade 0.6s ease 0.15s backwards; }
+.note-card { animation: note-open 0.45s var(--ease) both; }
+.note-card .card-head { animation: fade 0.35s ease 0.05s backwards; }
 .note-card .thought.full {
   padding-top: 0.5rem;
   font-size: 1.35rem;
   line-height: 1.55;
-  animation: focus-in 1s var(--ease) 0.25s backwards;
+  animation: focus-in 0.45s var(--ease) 0.1s backwards;
 }
-.note-card .opened-tag { animation: fade 0.6s ease 0.8s backwards; }
-.note-card .song { animation: rise 0.6s var(--ease) 0.6s backwards; }
+.note-card .opened-tag { animation: fade 0.35s ease 0.25s backwards; }
+.note-card .song { animation: rise 0.4s var(--ease) 0.2s backwards; }
 .note-card .sealed-count { animation: focus-in 0.9s var(--ease) 0.25s backwards; }
 
 @keyframes note-open {
-  from { opacity: 0; transform: translateY(22px) scale(0.97); filter: blur(6px); }
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
 }
 
 .note-missing { padding: 3rem 1rem; text-align: center; animation: rise 0.5s var(--ease) both; }
@@ -569,8 +568,8 @@ button.primary:disabled { opacity: 0.5; cursor: progress; }
 
 /* Smooth page-to-page fade where the browser supports it (Chrome on Android does). */
 @view-transition { navigation: auto; }
-::view-transition-old(root) { animation: fade-out 0.18s ease both; }
-::view-transition-new(root) { animation: fade 0.3s ease both; }
+::view-transition-old(root) { animation: fade-out 0.15s ease both; }
+::view-transition-new(root) { animation: fade 0.22s ease both; }
 @keyframes fade-out { to { opacity: 0; } }
 
 /* ---------- Welcome flash (after log in / sign up) ---------- */
@@ -701,7 +700,7 @@ body.flashing { overflow: hidden; }
   transition: border-color 0.2s, transform 0.3s var(--ease);
 }
 .x-btn svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.x-btn:hover { border-color: var(--fg); transform: rotate(90deg); }
+@media (hover: hover) { .x-btn:hover { border-color: var(--fg); transform: rotate(90deg); } }
 .x-btn:active { transform: rotate(90deg) scale(0.92); }
 
 /* ---------- Speed ---------- */
@@ -1154,3 +1153,14 @@ a.drawer-user:hover { background: var(--soft); }
 
 /* While the welcome hello plays, nothing of the login page may show through. */
 body.flashing > :not(.flash):not(script) { visibility: hidden; }
+
+/* Narrow phones: keep the top bar on one line so the close button stays on screen. */
+.nav-left, .nav-right { min-width: 0; }
+.nav-right > * { white-space: nowrap; }
+@media (max-width: 26rem) {
+  .nav { gap: 0.5rem; padding-left: 0.6rem; padding-right: 0.6rem; }
+  .nav-left { gap: 0.4rem; }
+  .nav-right { gap: 0.5rem; }
+  .nav .wordmark { font-size: 1.4rem; }
+  .nav-right .btn-sm { padding-left: 0.65rem; padding-right: 0.65rem; }
+}
