@@ -1,47 +1,56 @@
 /* Anonynote
-   Quiet and warm, like a note left on a table. Soft paper, soft ink, one muted
-   green. Serif for the site's voice, handwriting for the people in it. */
+   Black and dirty white. Ink on grey-beige paper by day, off-white on black by night.
+   No accent color: the ink is the accent. The font and text size are set in Settings. */
 
 :root {
-  --bg: #f4f0e8;
-  --card: #fbf9f4;
-  --fg: #2c2924;
-  --pen: #3a342b;
-  --muted: #6f685d;
-  --line: #e2dbcd;
-  --soft: #eee8dc;
-  --ring: rgba(70, 112, 95, 0.25);
-  --accent: #46705f;
-  --accent-ink: #fbfaf5;
-  --heart: #c4503f;
-  --shadow: 0 1px 2px rgba(60, 45, 20, 0.06);
-  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --bg: #e7e4dc;
+  --card: #efece5;
+  --fg: #141414;
+  --pen: #1b1a18;
+  --muted: #5d5951;
+  --line: #cbc6ba;
+  --soft: #dcd8cd;
+  --ring: rgba(20, 20, 20, 0.2);
+  --accent: #141414;
+  --accent-ink: #ebe8e0;
+  --heart: #a63a2b;
+  --shadow: none;
+  --f-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --f-sans: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono: "Courier Prime", "Courier New", Courier, monospace;
+  --serif: var(--f-serif);
   --sans: var(--serif);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #1b1a17; --card: #232120; --fg: #ece7dc; --pen: #efe9dd; --muted: #a79f90;
-    --line: #34312b; --soft: #2a2825; --ring: rgba(147, 184, 163, 0.3);
-    --accent: #93b8a3; --accent-ink: #17201b; --heart: #e2806f;
-    --shadow: none;
+    --bg: #0b0b0b; --card: #141414; --fg: #e8e5dd; --pen: #ece9e1; --muted: #99948a;
+    --line: #2a2a28; --soft: #1b1b1a; --ring: rgba(232, 229, 221, 0.25);
+    --accent: #e8e5dd; --accent-ink: #0b0b0b; --heart: #e0715f;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #1b1a17; --card: #232120; --fg: #ece7dc; --pen: #efe9dd; --muted: #a79f90;
-  --line: #34312b; --soft: #2a2825; --ring: rgba(147, 184, 163, 0.3);
-  --accent: #93b8a3; --accent-ink: #17201b; --heart: #e2806f;
-  --shadow: none;
+  --bg: #0b0b0b; --card: #141414; --fg: #e8e5dd; --pen: #ece9e1; --muted: #99948a;
+  --line: #2a2a28; --soft: #1b1b1a; --ring: rgba(232, 229, 221, 0.25);
+  --accent: #e8e5dd; --accent-ink: #0b0b0b; --heart: #e0715f;
 }
 
 :root[data-theme="light"] {
-  --bg: #f4f0e8; --card: #fbf9f4; --fg: #2c2924; --pen: #3a342b; --muted: #6f685d;
-  --line: #e2dbcd; --soft: #eee8dc; --ring: rgba(70, 112, 95, 0.25);
-  --accent: #46705f; --accent-ink: #fbfaf5; --heart: #c4503f;
-  --shadow: 0 1px 2px rgba(60, 45, 20, 0.06);
+  --bg: #e7e4dc; --card: #efece5; --fg: #141414; --pen: #1b1a18; --muted: #5d5951;
+  --line: #cbc6ba; --soft: #dcd8cd; --ring: rgba(20, 20, 20, 0.2);
+  --accent: #141414; --accent-ink: #ebe8e0; --heart: #a63a2b;
 }
+
+/* Settings: font */
+:root[data-font="serif"] { --hand: var(--f-serif); }
+:root[data-font="sans"]  { --serif: var(--f-sans); --hand: var(--f-sans); }
+:root[data-font="mono"]  { --serif: var(--f-mono); --hand: var(--f-mono); }
+
+/* Settings: text size (everything is sized in rem, so it all follows) */
+:root[data-size="small"] { font-size: 91%; }
+:root[data-size="large"] { font-size: 113%; }
 
 html { color-scheme: light dark; }
 :root[data-theme="light"] { color-scheme: light; }
@@ -718,7 +727,7 @@ button.primary:hover { opacity: 0.9; }
 
 /* ---------- Pieces that live in app.css, tuned to the palette ---------- */
 
-:root .fab { background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 18px -6px rgba(40, 60, 50, 0.45); }
+:root .fab { background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.5); }
 :root .fab-tip { background: var(--fg); color: var(--bg); border-radius: 8px; }
 
 :root .miniplayer { background: color-mix(in srgb, var(--card) 94%, transparent); border-color: var(--line); border-radius: 12px 12px 0 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -742,7 +751,7 @@ button.primary:hover { opacity: 0.9; }
 :root .picks { border-radius: 10px; }
 
 :root .pop, :root .drawer, :root .picks, :root .dlg { background: var(--card); }
-:root .pop { box-shadow: 0 10px 28px -12px rgba(40, 30, 10, 0.35); }
+:root .pop { box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.35); }
 
 :root .read-more { text-decoration-color: var(--accent); }
 
@@ -768,7 +777,7 @@ button.primary:hover { opacity: 0.9; }
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  box-shadow: 0 14px 28px -16px rgba(40, 30, 10, 0.55);
+  box-shadow: 0 14px 28px -16px rgba(0, 0, 0, 0.5);
   -webkit-mask: radial-gradient(circle at center, transparent 0 0.55rem, #000 calc(0.55rem + 0.5px));
   mask: radial-gradient(circle at center, transparent 0 0.55rem, #000 calc(0.55rem + 0.5px));
 }
@@ -834,3 +843,27 @@ a, button, [role="button"], label, summary, .play-btn, .pill, .btn-sm, .btn { to
 }
 .shield-badge svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .shield-solo { display: flex; justify-content: center; padding: 1rem 1.5rem 1.5rem; }
+
+/* ---------- Fonts other than Classic ----------
+   Classic keeps the serif voice with handwritten notes. The others set one family everywhere,
+   so the notes are sized like normal text instead of handwriting. */
+
+:root[data-font] .thought { font-size: 1.15rem; line-height: 1.55; }
+:root[data-font] .thought.preview { font-size: 1.1rem; line-height: 1.55; }
+:root[data-font] .note-card .thought.full { font-size: 1.2rem; line-height: 1.65; }
+:root[data-font] #thought { font-size: 1.05rem; line-height: 1.5; }
+:root[data-font] .card-to { font-size: 1.1rem; font-weight: 600; }
+:root[data-font] .signoff { font-size: 0.95rem; line-height: 1.2; }
+:root[data-font] .demo .thought { min-height: 3.2em; }
+
+:root[data-font="sans"] :is(.headline, .brand, .page-title, .results-title, .slide-copy h1, .wordmark) { font-weight: 600; letter-spacing: -0.03em; }
+:root[data-font="mono"] :is(.headline, .brand, .page-title, .results-title, .slide-copy h1, .wordmark) { font-weight: 700; letter-spacing: -0.04em; }
+:root[data-font="mono"] .headline { font-size: clamp(2.2rem, 8.5vw, 3.4rem); }
+:root[data-font="mono"] .brand { font-size: clamp(2.4rem, 11vw, 4rem); }
+:root[data-font="mono"] .page-title { font-size: 1.8rem; }
+:root[data-font="mono"] .slide-copy h1 { font-size: clamp(1.7rem, 7vw, 2.2rem); }
+:root[data-font="mono"] .sealed-count { font-size: 2rem; }
+:root[data-font="mono"] .wordmark { font-size: 1.2rem; }
+
+/* Settings page: the font preview and the wrapped option rows */
+.font-preview { margin-top: 1rem; }

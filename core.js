@@ -21,7 +21,7 @@
 
   const fonts = document.createElement('link');
   fonts.rel = 'stylesheet';
-  fonts.href = 'https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Gaegu:wght@400;700&display=swap';
+  fonts.href = 'https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Gaegu:wght@400;700&family=Geist:wght@400;500;600&family=Courier+Prime:wght@400;700&display=swap';
   document.head.append(fonts);
 
   /* ---------- Theme (applied immediately) ---------- */
@@ -45,6 +45,40 @@
       try { localStorage.removeItem(THEME_KEY); } catch { /* unavailable */ }
     }
     document.dispatchEvent(new Event('themechange'));
+  }
+
+  /* ---------- Font and text size (applied immediately, saved in this browser) ---------- */
+
+  const FONT_KEY = 'bside.font';
+  const SIZE_KEY = 'bside.size';
+  const FONT_LIST = ['classic', 'serif', 'sans', 'mono'];
+
+  const savedFont = store.get(FONT_KEY);
+  if (FONT_LIST.includes(savedFont) && savedFont !== 'classic') root.setAttribute('data-font', savedFont);
+  const savedSize = store.get(SIZE_KEY);
+  if (savedSize === 'small' || savedSize === 'large') root.setAttribute('data-size', savedSize);
+
+  const fontMode = () => root.getAttribute('data-font') || 'classic';
+  const sizeMode = () => root.getAttribute('data-size') || 'medium';
+
+  function setFont(mode) {
+    if (FONT_LIST.includes(mode) && mode !== 'classic') {
+      root.setAttribute('data-font', mode);
+      store.set(FONT_KEY, mode);
+    } else {
+      root.removeAttribute('data-font');
+      store.set(FONT_KEY, 'classic');
+    }
+  }
+
+  function setSize(mode) {
+    if (mode === 'small' || mode === 'large') {
+      root.setAttribute('data-size', mode);
+      store.set(SIZE_KEY, mode);
+    } else {
+      root.removeAttribute('data-size');
+      store.set(SIZE_KEY, 'medium');
+    }
   }
 
   /* ---------- Helpers ---------- */
@@ -1270,7 +1304,7 @@
   document.addEventListener('DOMContentLoaded', initChrome);
 
   window.Hushtrack = {
-    h, norm, ago, themeMode, setTheme, duration, formatDate, toLocalInput, isSealed,
+    h, norm, ago, themeMode, setTheme, fontMode, setFont, sizeMode, setSize, duration, formatDate, toLocalInput, isSealed,
     parseSong, songRow, buildCard, watchCountdowns, data, newId, toast, avatarEl, stalkButton, nameLink,
     stamp, whenText, REASONS
   };

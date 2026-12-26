@@ -1,16 +1,23 @@
 (() => {
   'use strict';
 
-  const { h, themeMode, setTheme } = window.Hushtrack;
+  const { h, themeMode, setTheme, fontMode, setFont, sizeMode, setSize } = window.Hushtrack;
   const A = window.HTAuth;
   const account = document.getElementById('account');
   const msg = document.getElementById('msg');
   const say = text => { msg.textContent = text; };
 
-  const themeBtns = [...document.querySelectorAll('[data-theme-set]')];
-  const syncTheme = () => themeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === themeMode())));
-  themeBtns.forEach(b => b.addEventListener('click', () => { setTheme(b.dataset.themeSet); syncTheme(); say(''); }));
-  syncTheme();
+  // One row of buttons that sets a value and shows which one is on.
+  function options(selector, attr, current, apply) {
+    const btns = [...document.querySelectorAll(selector)];
+    const sync = () => btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === current())));
+    btns.forEach(b => b.addEventListener('click', () => { apply(b.dataset[attr]); sync(); say(''); }));
+    sync();
+  }
+
+  options('[data-theme-set]', 'themeSet', themeMode, setTheme);
+  options('[data-font-set]', 'fontSet', fontMode, setFont);
+  options('[data-size-set]', 'sizeSet', sizeMode, setSize);
 
   function render() {
     const u = A.user();
