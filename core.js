@@ -708,6 +708,8 @@
     score: Number(r.score) || 0, myVote: Number(r.my_vote) || 0, mine: Boolean(r.mine), anon: Number(r.anon) || 1, username: r.username || '', role: r.role || ''
   });
 
+  const reacting = new Map();
+
   Object.assign(data, {
     // Connected to Supabase, reacting and commenting need an account. Offline it is always open.
     canInteract: () => !sb() || remoteUser(),
@@ -744,7 +746,16 @@
       });
     },
 
-    async react(id, kind) {
+    // Ignore a second tap on the same reaction while the first is still saving.
+    react(id, kind) {
+      const key = `${id}:${kind}`;
+      if (reacting.has(key)) return reacting.get(key);
+      const run = data._react(id, kind).finally(() => reacting.delete(key));
+      reacting.set(key, run);
+      return run;
+    },
+
+    async _react(id, kind) {
       needLogin('react');
       if (sb()) {
         const r = check(await sb().rpc('toggle_reaction', { p_note: id, p_kind: kind }));
