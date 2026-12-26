@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const { h, data, toLocalInput, newId } = window.Hushtrack;
+  const { h, data, newId } = window.Hushtrack;
 
   const form = document.getElementById('composer');
   const toEl = document.getElementById('to');
@@ -9,7 +9,7 @@
   const songEl = document.getElementById('song');
   const sealEl = document.getElementById('seal');
   const sealOptions = document.getElementById('seal-options');
-  const unlockEl = document.getElementById('unlock');
+  const pickerMount = document.getElementById('unlock-picker');
   const counterEl = document.getElementById('counter');
   const errorEl = document.getElementById('error');
   const suggestions = document.getElementById('suggestions');
@@ -32,15 +32,143 @@
 
   thoughtEl.addEventListener('input', updateCounter);
 
+  /* ---------- Opening date and time: picked right on the page ---------- */
+
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const MINUTES = [0, 15, 30, 45];
+
+  function createPicker(mount) {
+    const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const at9 = d => { const x = new Date(d); x.setHours(9, 0, 0, 0); return x; };
+    const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+    const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return at9(d); };
+    const inMonth = () => {
+      const d = new Date();
+      const day = d.getDate();
+      d.setDate(1);
+      d.setMonth(d.getMonth() + 1);
+      const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      d.setDate(Math.min(day, last));
+      return at9(d);
+    };
+
+    let sel = inDays(7);
+    let view = new Date(sel.getFullYear(), sel.getMonth(), 1);
+    const root = h('div', { class: 'dtp' });
+    mount.replaceChildren(root);
+
+    const isOk = () => sel.getTime() > Date.now() + 60000;
+
+    function render() {
+      const today = startOfDay(new Date());
+      const hour24 = sel.getHours();
+      const hour12 = hour24 % 12 || 12;
+      const pm = hour24 >= 12;
+
+      const summary = h('p', { class: `dtp-summary${isOk() ? '' : ' bad'}`, 'aria-live': 'polite' },
+        isOk()
+          ? `Opens ${sel.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
+          : 'That time has passed. Pick a later one.');
+
+      // Quick picks
+      const presets = [
+        ['Tomorrow', inDays(1)],
+        ['In a week', inDays(7)],
+        ['In a month', inMonth()]
+      ];
+      const quick = h('div', { class: 'dtp-quick', role: 'group', 'aria-label': 'Quick picks' },
+        presets.map(([label, date]) => {
+          const b = h('button', { type: 'button', class: `dtp-chip${sel.getTime() === date.getTime() ? ' on' : ''}` }, label);
+          b.addEventListener('click', () => { sel = new Date(date); view = new Date(sel.getFullYear(), sel.getMonth(), 1); render(); });
+          return b;
+        }));
+
+      // Calendar
+      const prev = h('button', { type: 'button', class: 'dtp-nav', 'aria-label': 'Previous month' }, '‹');
+      const next = h('button', { type: 'button', class: 'dtp-nav', 'aria-label': 'Next month' }, '›');
+      const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      prev.disabled = view.getTime() <= thisMonth.getTime();
+      prev.addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); });
+      next.addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); });
+
+      const grid = h('div', { class: 'dtp-grid', role: 'grid', 'aria-label': `${MONTHS[view.getMonth()]} ${view.getFullYear()}` },
+        DOW.map(d => h('span', { class: 'dtp-dow', 'aria-hidden': 'true' }, d)));
+      const blanks = view.getDay();
+      for (let i = 0; i < blanks; i++) grid.append(h('span'));
+      const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+      for (let n = 1; n <= days; n++) {
+        const date = new Date(view.getFullYear(), view.getMonth(), n);
+        const on = sameDay(date, sel);
+        const b = h('button', {
+          type: 'button',
+          class: `dtp-day${on ? ' on' : ''}${sameDay(date, today) ? ' today' : ''}`,
+          'aria-pressed': String(on),
+          'aria-label': date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })
+        }, String(n));
+        b.disabled = date < today;
+        b.addEventListener('click', () => { sel.setFullYear(date.getFullYear(), date.getMonth(), date.getDate()); render(); });
+        grid.append(b);
+      }
+
+      const calendar = h('div', { class: 'dtp-cal' },
+        h('div', { class: 'dtp-cal-head' }, prev, h('span', { class: 'dtp-month' }, `${MONTHS[view.getMonth()]} ${view.getFullYear()}`), next),
+        grid);
+
+      // Time: hour, minute, AM / PM
+      const hourRow = h('div', { class: 'dtp-row', role: 'group', 'aria-label': 'Hour' },
+        Array.from({ length: 12 }, (_, i) => i + 1).map(n => {
+          const b = h('button', { type: 'button', class: `dtp-opt${n === hour12 ? ' on' : ''}`, 'aria-pressed': String(n === hour12) }, String(n));
+          b.addEventListener('click', () => { sel.setHours((n % 12) + (pm ? 12 : 0)); render(); });
+          return b;
+        }));
+
+      const minuteRow = h('div', { class: 'dtp-row', role: 'group', 'aria-label': 'Minute' },
+        MINUTES.map(m => {
+          const on = sel.getMinutes() === m;
+          const b = h('button', { type: 'button', class: `dtp-opt${on ? ' on' : ''}`, 'aria-pressed': String(on) }, `:${String(m).padStart(2, '0')}`);
+          b.addEventListener('click', () => { sel.setMinutes(m); render(); });
+          return b;
+        }));
+
+      const ampmRow = h('div', { class: 'dtp-row', role: 'group', 'aria-label': 'AM or PM' },
+        [['AM', false], ['PM', true]].map(([label, isPm]) => {
+          const b = h('button', { type: 'button', class: `dtp-opt${pm === isPm ? ' on' : ''}`, 'aria-pressed': String(pm === isPm) }, label);
+          b.addEventListener('click', () => { sel.setHours((hour24 % 12) + (isPm ? 12 : 0)); render(); });
+          return b;
+        }));
+
+      const time = h('div', { class: 'dtp-time' },
+        h('div', { class: 'dtp-block' }, h('p', { class: 'dtp-block-label' }, 'Hour'), hourRow),
+        h('div', { class: 'dtp-block' }, h('p', { class: 'dtp-block-label' }, 'Minute'), minuteRow),
+        h('div', { class: 'dtp-block' }, h('p', { class: 'dtp-block-label' }, 'AM or PM'), ampmRow));
+
+      root.replaceChildren(summary, quick, calendar, time);
+    }
+
+    render();
+
+    return {
+      value: () => sel.getTime(),
+      valid: isOk,
+      focus: () => { const b = root.querySelector('button'); if (b) b.focus(); },
+      refresh: () => {
+        // If the default time slipped into the past while the page was open, move it ahead.
+        if (!isOk()) { sel = inDays(7); view = new Date(sel.getFullYear(), sel.getMonth(), 1); }
+        render();
+      }
+    };
+  }
+
+  const picker = createPicker(pickerMount);
+
   sealEl.addEventListener('change', () => {
     sealOptions.hidden = !sealEl.checked;
-    if (sealEl.checked) {
-      unlockEl.min = toLocalInput(new Date(Date.now() + 60000));
-      if (!unlockEl.value) {
-        unlockEl.value = toLocalInput(new Date(Date.now() + 7 * 86400000));
-      }
-    }
+    if (sealEl.checked) picker.refresh();
   });
+
+  /* ---------- Song search ---------- */
 
   function stopPreview() {
     if (audio) audio.pause();
@@ -104,7 +232,7 @@
 
   function fail(message, field) {
     errorEl.textContent = message;
-    field.focus();
+    if (field && field.focus) field.focus();
   }
 
   form.addEventListener('submit', async event => {
@@ -121,9 +249,9 @@
 
     let unlockAt = null;
     if (sealEl.checked) {
-      unlockAt = unlockEl.value ? new Date(unlockEl.value).getTime() : NaN;
-      if (!Number.isFinite(unlockAt) || unlockAt <= Date.now()) {
-        return fail('Pick an opening date in the future.', unlockEl);
+      unlockAt = picker.value();
+      if (!picker.valid()) {
+        return fail('Pick an opening time in the future.', { focus: picker.focus });
       }
     }
 
@@ -131,13 +259,13 @@
     submitBtn.disabled = true;
     try {
       await data.add({
-      id: newId(),
-      to,
-      thought,
-      song,
-      createdAt: Date.now(),
-      songMeta: chosen && songEl.value.trim() === `${chosen.title} – ${chosen.artist}` ? chosen : null,
-      unlockAt
+        id: newId(),
+        to,
+        thought,
+        song,
+        createdAt: Date.now(),
+        songMeta: chosen && songEl.value.trim() === `${chosen.title} – ${chosen.artist}` ? chosen : null,
+        unlockAt
       });
     } catch (error) {
       submitBtn.disabled = false;
