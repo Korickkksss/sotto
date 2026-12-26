@@ -1,0 +1,49 @@
+/* Black and white postcards. Loaded after letter.css; :root is repeated to outrank earlier theme rules. */
+html:root:root:root {
+  --bg: #ececec; --card: #fff; --soft: #f3f3f3; --line: #cfcfcf; --fg: #0a0a0a; --pen: #0a0a0a; --ink: #0a0a0a; --muted: #5c5c5c;
+  --accent: #0a0a0a; --accent-ink: #fff; --heart: #0a0a0a; --danger: #0a0a0a; --ring: rgba(0,0,0,.2);
+  --page: #fff; --paper: none; --wash: transparent; --rule: rgba(0,0,0,.14); --margin: rgba(0,0,0,.25);
+  --red: #555; --blue: #0a0a0a;
+}
+@media (prefers-color-scheme: dark) {
+  html:root:root:root:not([data-theme="light"]) {
+    --bg: #000; --card: #121212; --soft: #1b1b1b; --line: #333; --fg: #f4f4f4; --pen: #f4f4f4; --ink: #f4f4f4; --muted: #a3a3a3;
+    --accent: #fff; --accent-ink: #000; --heart: #fff; --danger: #fff; --ring: rgba(255,255,255,.25);
+    --page: #121212; --rule: rgba(255,255,255,.14); --margin: rgba(255,255,255,.25); --red: #999; --blue: #e8e8e8;
+  }
+}
+html:root:root:root[data-theme="dark"] {
+  --bg: #000; --card: #121212; --soft: #1b1b1b; --line: #333; --fg: #f4f4f4; --pen: #f4f4f4; --ink: #f4f4f4; --muted: #a3a3a3;
+  --accent: #fff; --accent-ink: #000; --heart: #fff; --danger: #fff; --ring: rgba(255,255,255,.25);
+  --page: #121212; --rule: rgba(255,255,255,.14); --margin: rgba(255,255,255,.25); --red: #999; --blue: #e8e8e8;
+}
+html:root, html:root body { background-image: none; }
+
+/* Cards: flat stock, same airmail edge and rough cut */
+html:root:root .card, html:root:root .note-card.card {
+  background: linear-gradient(var(--page), var(--page)) padding-box,
+    repeating-linear-gradient(-45deg, var(--blue) 0 11px, var(--page) 11px 19px, var(--red) 19px 30px, var(--page) 30px 38px) border-box;
+}
+html:root:root .feed > li, html:root:root #results > li { padding: .7rem .3rem; filter: drop-shadow(0 8px 12px rgba(0,0,0,.18)); }
+html:root:root .card .card-head::after {
+  color: var(--page);
+  background: linear-gradient(var(--ink), var(--ink)) center / 40px 52px no-repeat,
+    radial-gradient(circle, transparent 2.5px, var(--soft) 3px) -4px -4px / 8px 8px;
+}
+html:root .cm-avatar, html:root .card img, html:root .record, html:root .song img { filter: grayscale(1); }
+
+/* Roomier layout */
+html:root:root body main { max-width: 38rem; }
+html:root:root .headline { font-size: clamp(2.6rem, 10vw, 3.8rem); line-height: 1.05; }
+html:root:root .page-title { font-size: 2.5rem; }
+html:root:root .card .card-body { padding: 12px 24px 20px; }
+html:root:root .card .card-head { padding: 18px 22px 0; }
+
+/* Opened note: wide, with space around the words */
+html:root:root .reader { padding-left: 10px; padding-right: 10px; background: rgba(0,0,0,.72); }
+html:root:root .reader-sheet { width: min(100%, 38rem); }
+html:root:root:root .reader .card .card-head { min-height: 116px; padding: 26px clamp(20px, 6vw, 44px) 0; }
+html:root:root:root .reader .card .card-body { padding: 28px clamp(20px, 6vw, 44px) 36px; }
+html:root:root:root .reader .card .thought { font-size: 1.4rem; line-height: 1.9; }
+html:root:root:root .reader .card .signoff { margin-top: 1.5rem; }
+html:root:root:root .reader .card :is(.song, .engage, .comments-wrap) { padding-left: clamp(12px, 4vw, 30px); padding-right: clamp(12px, 4vw, 30px); }
