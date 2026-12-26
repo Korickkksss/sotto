@@ -11,7 +11,10 @@
   const root = document.getElementById('profile');
   const wanted = norm(new URLSearchParams(window.location.search).get('u'));
 
-  const GLYPHS = ['♪', '☾', '✦', '☼', '✿', '♥', '✧', '☮', '☕'];
+  const GLYPHS = ['♪', '☾', '✦', '☼', '✿', '♥', '✧', '☮', '☕',
+    '🐱', '🐶', '🐰', '🐻', '🐼', '🦊', '🐸', '🐧', '🦋', '🐝', '🐙', '🐳',
+    '🌷', '🌻', '🌸', '🍀', '🍄', '🌵', '🌙', '⭐', '🌈', '🔥', '🌊', '❄️',
+    '🍓', '🍑', '🍒', '🍋', '🧋', '🍰', '🎧', '🎸', '💿', '📮', '💌', '🎀', '👻', '👽'];
   const BIO_MAX = 160;
 
   let shownKey = null;   // what is on screen: stops token refreshes from wiping an open editor

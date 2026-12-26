@@ -30,7 +30,7 @@ html:root:root .card .card-head::after {
   background: linear-gradient(var(--ink), var(--ink)) center / 40px 52px no-repeat,
     radial-gradient(circle, transparent 2.5px, var(--soft) 3px) -4px -4px / 8px 8px;
 }
-html:root .cm-avatar, html:root .card img, html:root .record, html:root .song img { filter: grayscale(1); }
+html:root .card img, html:root .record, html:root .song img { filter: grayscale(1); }
 
 /* Roomier layout */
 html:root:root body main { max-width: 38rem; }
@@ -47,3 +47,13 @@ html:root:root:root .reader .card .card-body { padding: 28px clamp(20px, 6vw, 44
 html:root:root:root .reader .card .thought { font-size: 1.4rem; line-height: 1.9; }
 html:root:root:root .reader .card .signoff { margin-top: 1.5rem; }
 html:root:root:root .reader .card :is(.song, .engage, .comments-wrap) { padding-left: clamp(12px, 4vw, 30px); padding-right: clamp(12px, 4vw, 30px); }
+
+/* Color: airmail stripes and reactions */
+html:root:root .card, html:root:root .note-card.card {
+  background: linear-gradient(var(--page), var(--page)) padding-box,
+    repeating-linear-gradient(-45deg, #e5484d 0 11px, var(--page) 11px 19px, #3b6fe0 19px 30px, var(--page) 30px 38px) border-box;
+}
+html:root .react.heart, html:root .react.heart.on { color: #e5484d; }
+html:root .react.like, html:root .react.like.on { color: #3b6fe0; }
+html:root .react.heart.on { background: rgba(229,72,77,.14); }
+html:root .react.like.on { background: rgba(59,111,224,.14); }
