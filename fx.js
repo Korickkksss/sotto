@@ -50,22 +50,30 @@
     const part = name => Object.assign(document.createElement('i'), { className: name });
     const env = part('envelope');
     const flap = part('env-flap');
+    const paper = part('env-letter');
     env.setAttribute('aria-hidden', 'true');
-    env.append(part('env-pocket'), flap);
+    env.append(flap, paper, part('env-pocket'));
     layer.append(env);
-    flap.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(180deg)' }],
-      { duration: 280, delay: 120, easing: 'ease-in-out', fill: 'forwards' });
+    flap.animate([
+      { transform: 'rotateX(0deg)', zIndex: 2 }, { zIndex: 2, offset: .45 },
+      { zIndex: 0, offset: .5 }, { transform: 'rotateX(180deg)', zIndex: 0 }
+    ], { duration: 220, delay: 90, easing: 'ease-in-out', fill: 'forwards' });
+    // The letter lifts out from behind the front pocket...
+    paper.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-70%)' }],
+      { duration: 220, delay: 270, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' });
     env.animate([
       { opacity: 0, transform: 'translate(-50%, -50%) scale(.85)' },
-      { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: .18 },
-      { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: .58 },
-      { opacity: 0, transform: 'translate(-50%, 45%) scale(.95)' }
-    ], { duration: 720, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => env.remove();
+      { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: .14 },
+      { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: .62 },
+      { opacity: 0, transform: 'translate(-50%, 50%) scale(.9)' }
+    ], { duration: 800, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => env.remove();
+    // ...then springs forward into the full note, a touch past its size before settling.
     sheet.animate([
-      { opacity: 0, transform: 'translateY(22vh) scale(.55)' },
-      { opacity: 1, offset: .35 },
+      { opacity: 0, transform: 'translateY(-4vh) scale(.6)' },
+      { opacity: 1, transform: 'translateY(-1vh) scale(1.05)', offset: .6 },
+      { transform: 'scale(.985)', offset: .8 },
       { opacity: 1, transform: 'none' }
-    ], { duration: 380, delay: 340, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+    ], { duration: 420, delay: 470, easing: 'ease-out', fill: 'backwards' });
   }
 
   async function float(id, link, source) {

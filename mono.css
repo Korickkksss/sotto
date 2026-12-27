@@ -185,3 +185,19 @@ html:root:root .reader { animation-duration: .18s; -webkit-backdrop-filter: none
 .env-flap { position: absolute; left: 0; right: 0; top: 0; height: 58%; z-index: 2; transform-origin: top;
   clip-path: polygon(0 0, 100% 0, 50% 100%); background: linear-gradient(#e2e2e2, #fdfdfd); }
 .env-flap::after { content: ""; position: absolute; left: 50%; bottom: 14%; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; background: #e5484d; }
+
+.env-flap { z-index: 2; }
+.env-letter { position: absolute; left: 7%; right: 7%; top: 8%; bottom: 8%; border-radius: 4px; box-shadow: 0 -2px 12px rgba(0,0,0,.18);
+  background: repeating-linear-gradient(#fff 0 21px, #d8d8d8 21px 22px); }
+.env-pocket { z-index: 1; }
+
+/* ===== Frosted glass. Blur only on floating pieces, so scrolling stays smooth. ===== */
+html:root:root { --glass: rgba(255,255,255,.55); --edge: rgba(255,255,255,.8); --frost: blur(16px) saturate(160%); }
+@media (prefers-color-scheme: dark) { html:root:root:not([data-theme="light"]) { --glass: rgba(28,28,28,.55); --edge: rgba(255,255,255,.14); } }
+html:root:root[data-theme="dark"] { --glass: rgba(28,28,28,.55); --edge: rgba(255,255,255,.14); }
+html:root:root body { background-image: radial-gradient(60vmax 50vmax at 0% 15%, rgba(229,72,77,.16), transparent 70%), radial-gradient(60vmax 50vmax at 100% 85%, rgba(59,111,224,.18), transparent 70%); background-attachment: fixed; }
+html:root:root :is(.drawer, .menu-btn, .icon-btn, .reader-close, .miniplayer, .seg, .switch, header.nav .btn) {
+  background-color: var(--glass); border: 1px solid var(--edge); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+html:root:root .reader-close { color: var(--fg); }
+html:root:root :is(input:not([type="checkbox"]):not([type="range"]), textarea) { background-color: var(--glass); border-color: var(--edge); box-shadow: 0 0 0 1px rgba(128,128,128,.2), 0 4px 16px rgba(0,0,0,.05); }
+html:root:root .fab { border: 1px solid var(--edge); }
