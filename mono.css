@@ -116,3 +116,39 @@ html:root:root :is(a, button):focus-visible { outline: 2px solid var(--fg); outl
   html:root:root .feed { grid-template-columns: 1fr 1fr; align-items: start; }
   html:root:root .feed > li:only-child { grid-column: 1 / -1; width: min(100%, 36rem); justify-self: center; }
 }
+
+/* ===== Motion: things arrive like mail. One curve, transform and opacity only. ===== */
+@media (prefers-reduced-motion: no-preference) {
+  /* Cards are dealt onto the table */
+  html:root:root .feed > li, html:root:root #results > li { animation: deal .5s var(--ease) backwards; }
+  html:root:root :is(.feed, #results) > li:nth-child(2) { animation-delay: 60ms; }
+  html:root:root :is(.feed, #results) > li:nth-child(3) { animation-delay: 120ms; }
+  html:root:root :is(.feed, #results) > li:nth-child(n+4) { animation-delay: 180ms; }
+  html:root:root :is(.quiet, .quiet > li) { animation: none; }
+
+  /* Page heading, then its airmail rule draws in */
+  html:root:root .page-title { animation: settle .45s var(--ease) backwards; }
+  html:root:root .page-title::after { transform-origin: left; animation: draw .6s var(--ease) .2s backwards; }
+  html:root:root .page-sub { animation: settle .45s var(--ease) 80ms backwards; }
+
+  /* Opening a note: the room dims, then the postmark is stamped */
+  html:root:root .reader { animation: dim .25s ease backwards; }
+  html:root:root .reader .card .card-head::after { animation: stamp .35s var(--ease) .45s backwards; }
+  html:root:root .reader .card :is(.thought, .signoff) { animation: settle .5s var(--ease) .15s backwards; }
+  html:root:root .comments-wrap:not([hidden]) { animation: settle .3s var(--ease) backwards; }
+
+  /* A reaction sends out one ring */
+  html:root:root .react { position: relative; }
+  html:root:root .react.on.bump::after { content: ""; position: absolute; left: 8px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border: 2px solid currentColor; border-radius: 50%; opacity: 0; pointer-events: none; animation: burst .45s var(--ease); }
+
+  /* Controls answer the finger */
+  html:root:root .fab:hover svg { transform: rotate(-12deg); }
+  html:root:root .read-more:hover { text-underline-offset: 3px; }
+  html:root:root .ring { animation-iteration-count: 2; }
+}
+@keyframes deal { from { opacity: 0; transform: translateY(20px) rotate(1.5deg); } }
+@keyframes settle { from { opacity: 0; transform: translateY(8px); } }
+@keyframes draw { from { transform: scaleX(0); } }
+@keyframes dim { from { background-color: transparent; } }
+@keyframes stamp { from { opacity: 0; scale: 1.5; } }
+@keyframes burst { from { opacity: .7; transform: scale(.4); } to { opacity: 0; transform: scale(1.8); } }
