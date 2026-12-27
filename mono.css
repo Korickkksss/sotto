@@ -191,13 +191,12 @@ html:root:root .reader { animation-duration: .18s; -webkit-backdrop-filter: none
   background: repeating-linear-gradient(#fff 0 21px, #d8d8d8 21px 22px); }
 .env-pocket { z-index: 1; }
 
-/* ===== Frosted glass. Blur only on floating pieces, so scrolling stays smooth. ===== */
-html:root:root { --glass: rgba(255,255,255,.55); --edge: rgba(255,255,255,.8); --frost: blur(16px) saturate(160%); }
-@media (prefers-color-scheme: dark) { html:root:root:not([data-theme="light"]) { --glass: rgba(28,28,28,.55); --edge: rgba(255,255,255,.14); } }
-html:root:root[data-theme="dark"] { --glass: rgba(28,28,28,.55); --edge: rgba(255,255,255,.14); }
-html:root:root body { background-image: radial-gradient(60vmax 50vmax at 0% 15%, rgba(229,72,77,.16), transparent 70%), radial-gradient(60vmax 50vmax at 100% 85%, rgba(59,111,224,.18), transparent 70%); background-attachment: fixed; }
-html:root:root :is(.drawer, .menu-btn, .icon-btn, .reader-close, .miniplayer, .seg, .switch, header.nav .btn) {
-  background-color: var(--glass); border: 1px solid var(--edge); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); box-shadow: 0 8px 24px rgba(0,0,0,.08); }
-html:root:root .reader-close { color: var(--fg); }
-html:root:root :is(input:not([type="checkbox"]):not([type="range"]), textarea) { background-color: var(--glass); border-color: var(--edge); box-shadow: 0 0 0 1px rgba(128,128,128,.2), 0 4px 16px rgba(0,0,0,.05); }
-html:root:root .fab { border: 1px solid var(--edge); }
+/* ===== Frosted glass: buttons and menu only. The background is left alone. ===== */
+html:root:root { --glass: rgba(255,255,255,.55); --edge: rgba(255,255,255,.9); --ink-glass: rgba(10,10,10,.76); --frost: blur(14px) saturate(160%); }
+@media (prefers-color-scheme: dark) { html:root:root:not([data-theme="light"]) { --glass: rgba(34,34,34,.6); --edge: rgba(255,255,255,.18); --ink-glass: rgba(255,255,255,.8); } }
+html:root:root[data-theme="dark"] { --glass: rgba(34,34,34,.6); --edge: rgba(255,255,255,.18); --ink-glass: rgba(255,255,255,.8); }
+html:root:root :is(.btn, .btn-sm, .stalk-btn, .dtp-chip, .menu-btn, .icon-btn, .reader-close, .seg, .drawer, .fab) {
+  -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); border: 1px solid var(--edge);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 0 0 1px rgba(128,128,128,.18), 0 8px 20px rgba(0,0,0,.12); }
+html:root:root :is(.btn, .btn-sm, .stalk-btn, .dtp-chip, .menu-btn, .icon-btn, .reader-close, .seg, .drawer) { background-color: var(--glass); color: var(--fg); }
+html:root:root :is(.fab, .btn:not(.outline), .btn-sm:not(.outline), .dtp-chip.on, .stalk-btn[aria-pressed="true"]) { background-color: var(--ink-glass); color: var(--accent-ink); }
