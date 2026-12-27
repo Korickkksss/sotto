@@ -175,3 +175,13 @@ html:root:root .reader { animation-duration: .18s; -webkit-backdrop-filter: none
   html:root.leaving:root body > main { opacity: .35; transform: translateY(-6px); }
 }
 @keyframes slide-in { from { opacity: 0; transform: translateX(-16px); } }
+
+/* Airmail envelope shown while a note opens */
+.envelope { position: fixed; left: 50%; top: 46%; z-index: 5; width: min(84vw, 340px); aspect-ratio: 3 / 2; pointer-events: none; perspective: 900px;
+  background: #cfcfcf; border-radius: 6px; box-shadow: 0 24px 48px rgba(0,0,0,.35); }
+.env-pocket { position: absolute; inset: 0; z-index: 1; border: 7px solid transparent; border-radius: 6px;
+  clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(#f7f7f7, #f7f7f7) padding-box, repeating-linear-gradient(-45deg, #e5484d 0 11px, #fff 11px 19px, #3b6fe0 19px 30px, #fff 30px 38px) border-box; }
+.env-flap { position: absolute; left: 0; right: 0; top: 0; height: 58%; z-index: 2; transform-origin: top;
+  clip-path: polygon(0 0, 100% 0, 50% 100%); background: linear-gradient(#e2e2e2, #fdfdfd); }
+.env-flap::after { content: ""; position: absolute; left: 50%; bottom: 14%; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; background: #e5484d; }

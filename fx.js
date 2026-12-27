@@ -44,6 +44,30 @@
   const behind = () => document.querySelectorAll('body > header, body > nav, body > main, body > footer');
   window.addEventListener('popstate', remove);
 
+  // The flap opens, the letter slides up out of it, and the envelope drops away.
+  function envelope(layer, sheet) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !sheet.animate) return;
+    const part = name => Object.assign(document.createElement('i'), { className: name });
+    const env = part('envelope');
+    const flap = part('env-flap');
+    env.setAttribute('aria-hidden', 'true');
+    env.append(part('env-pocket'), flap);
+    layer.append(env);
+    flap.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(180deg)' }],
+      { duration: 280, delay: 120, easing: 'ease-in-out', fill: 'forwards' });
+    env.animate([
+      { opacity: 0, transform: 'translate(-50%, -50%) scale(.85)' },
+      { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: .18 },
+      { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: .58 },
+      { opacity: 0, transform: 'translate(-50%, 45%) scale(.95)' }
+    ], { duration: 720, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => env.remove();
+    sheet.animate([
+      { opacity: 0, transform: 'translateY(22vh) scale(.55)' },
+      { opacity: 1, offset: .35 },
+      { opacity: 1, transform: 'none' }
+    ], { duration: 380, delay: 340, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+  }
+
   async function float(id, link, source) {
     const H = window.Hushtrack;
     const layer = document.createElement('div');
@@ -68,7 +92,7 @@
     document.body.append(layer);
     behind().forEach(el => { el.inert = true; });
     close.focus({ preventScroll: true });
-    sheet.animate([{ transform: 'scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: time(220), easing: 'cubic-bezier(.34,1.4,.64,1)' });
+    envelope(layer, sheet);
 
     try {
       const post = await (early.get(id) || H.data.get(id));
