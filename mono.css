@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap');
 /* Black and white postcards. Loaded after letter.css; :root is repeated to outrank earlier theme rules. */
 html:root:root:root {
   --bg: #ececec; --card: #fff; --soft: #f3f3f3; --line: #cfcfcf; --fg: #0a0a0a; --pen: #0a0a0a; --ink: #0a0a0a; --muted: #5c5c5c;
@@ -57,3 +58,61 @@ html:root .react.heart, html:root .react.heart.on { color: #e5484d; }
 html:root .react.like, html:root .react.like.on { color: #3b6fe0; }
 html:root .react.heart.on { background: rgba(229,72,77,.14); }
 html:root .react.like.on { background: rgba(59,111,224,.14); }
+
+/* ===== Design layer: a quiet post office. Ink and paper chrome; colour lives in the airmail stripe and reactions. ===== */
+html:root:root { --ui: 'Instrument Sans', system-ui, sans-serif; --display: 'Instrument Serif', Georgia, serif; --ease: cubic-bezier(.2,.8,.2,1);
+  --air: repeating-linear-gradient(-45deg, #e5484d 0 8px, transparent 8px 14px, #3b6fe0 14px 22px, transparent 22px 28px); }
+
+/* Type */
+html:root:root body, html:root:root :is(button, input, textarea, select, .btn, .seg, .field, .page-sub, .summary, .hint, .counter, .when, .foot, .switch) { font-family: var(--ui); }
+html:root:root :is(.page-title, .headline, .brand, .people-title, main h2) { font-family: var(--display); font-weight: 400; letter-spacing: -.01em; }
+html:root:root .page-title { font-size: clamp(3rem, 13vw, 4.25rem); line-height: 1; margin-bottom: 12px; }
+html:root:root .page-title::after { content: ""; display: block; width: 56px; height: 6px; margin-top: 16px; background: var(--air); }
+html:root:root :is(.page-sub, .tag, .when) { font-style: normal; color: var(--muted); }
+html:root:root .page-sub { font-size: 1rem; line-height: 1.55; max-width: 34ch; margin-bottom: 32px; }
+html:root:root :is(.people-title, main h2) { font-size: 1.6rem; margin-bottom: 12px; }
+html:root:root .brand { font-size: clamp(3.5rem, 17vw, 5.5rem); line-height: 1; }
+html:root:root .tag { font-size: 1.05rem; }
+html:root:root .card-to { font-family: var(--display); font-size: 1.75rem; line-height: 1.1; }
+html:root:root .card .when { font-size: .75rem; font-variant-numeric: tabular-nums; }
+html:root:root .engage .n, html:root:root .views { font-family: var(--ui); font-variant-numeric: tabular-nums; font-size: .85rem; }
+
+/* One control system: 10px radius, 44px targets */
+html:root:root :is(.btn, .btn-sm, .stalk-btn, .dtp-chip) { border-radius: 10px; font-weight: 500; }
+html:root:root :is(.btn, .btn-sm) { min-height: 44px; }
+html:root:root .stalk-btn { font-size: .75rem; padding: 4px 10px; background: transparent; color: var(--fg); border: 1px solid var(--line); }
+html:root:root .stalk-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+html:root:root :is(input:not([type="checkbox"]):not([type="range"]), textarea) { border-radius: 10px; border: 1px solid var(--line); background-color: var(--card); font-size: 1rem; }
+html:root:root :is(input, textarea):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+html:root:root textarea { line-height: 32px; padding-top: 8px; }
+html:root:root .field { margin-bottom: 24px; }
+html:root:root .field > label { font-size: .875rem; font-weight: 500; margin-bottom: 8px; }
+html:root:root .seg { border-radius: 12px; padding: 4px; background: var(--soft); border: 1px solid var(--line); gap: 4px; }
+html:root:root .seg > * { border-radius: 8px; min-height: 40px; }
+html:root:root .seg > :is(.on, .active, [aria-pressed="true"], [aria-selected="true"]) { background: var(--fg); color: var(--card); border-color: var(--fg); }
+html:root:root .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border-radius: 12px; }
+html:root:root .switch .track { display: block; position: relative; flex: none; width: 44px; height: 26px; border-radius: 13px; background: var(--line); }
+html:root:root .switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+html:root:root .switch input:checked + .track { background: var(--fg); }
+html:root:root .switch input:checked + .track::after { transform: translateX(18px); background: var(--card); }
+
+/* Postcard hierarchy */
+html:root:root .card .card-head::before { opacity: .35; }
+html:root:root .card .thought { font-size: 1.2rem; line-height: 1.7; }
+html:root:root .card .signoff { color: var(--muted); font-size: .95rem; }
+html:root:root .card .read-more { font: 500 .875rem var(--ui); color: var(--fg); text-underline-offset: 6px; }
+html:root:root .feed, html:root:root #results { display: grid; gap: 16px; }
+
+/* Micro-interactions */
+html:root:root :is(.btn, .btn-sm, .stalk-btn, .dtp-chip, .seg > *, .react, .menu-btn, .icon-btn, .read-more) { transition: background-color .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease), transform .18s var(--ease); }
+html:root:root :is(.btn, .btn-sm, .stalk-btn, .dtp-chip, .seg > *, .react):active { transform: scale(.96); }
+html:root:root :is(a, button):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+@media (hover: hover) { html:root:root .feed > li { transition: transform .25s var(--ease); } html:root:root .feed > li:hover { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { html:root:root * { transition: none !important; animation-duration: .01ms !important; } }
+
+/* Wide screens: notes sit two across */
+@media (min-width: 900px) {
+  html:root:root body main:has(.feed) { max-width: 60rem; }
+  html:root:root .feed { grid-template-columns: 1fr 1fr; align-items: start; }
+  html:root:root .feed > li:only-child { grid-column: 1 / -1; width: min(100%, 36rem); justify-self: center; }
+}
