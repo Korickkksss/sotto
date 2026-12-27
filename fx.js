@@ -55,7 +55,7 @@
     const close = H.h('button', { type: 'button', class: 'reader-close', onclick: shut }, 'Close');
     // Start with a copy of the tapped card, so the note seems to lift off the page.
     const copy = source.cloneNode(true);
-    copy.querySelectorAll('.engage, .comments-wrap, iframe, audio').forEach(el => el.remove());
+    copy.querySelectorAll('.comments-wrap, iframe, audio').forEach(el => el.remove());
     copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
     const sheet = H.h('div', { class: 'reader-sheet' }, copy);
     layer.append(sheet, close);
@@ -68,30 +68,37 @@
     document.body.append(layer);
     behind().forEach(el => { el.inert = true; });
     close.focus({ preventScroll: true });
-    const lift = sheet.animate([{ transform: over(sheet, source.getBoundingClientRect()) }, { transform: 'none' }], { duration: time(340), easing: EASE });
+    sheet.animate([{ transform: 'scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: time(220), easing: 'cubic-bezier(.34,1.4,.64,1)' });
 
     try {
-      const post = await H.data.get(id);
+      const post = await (early.get(id) || H.data.get(id));
       if (!open || open.layer !== layer) return;
       if (!post) throw new Error('That note is gone.');
-      await lift.finished.catch(() => {});
-      if (!open || open.layer !== layer) return;
-      const before = sheet.getBoundingClientRect();
       open.song = Boolean(post.song) && !H.isSealed(post);
       // Stop whatever was playing, so two songs never overlap.
       if (open.song && window.HTPlayer) window.HTPlayer.close();
       const full = H.buildCard(post, { full: true, autoplay: true });
       sheet.replaceChildren(full);
       raisePlayer(true);
-      // Unfold: slide from where the short card was and fade the full letter in.
-      const after = sheet.getBoundingClientRect();
-      sheet.animate([{ transform: `translateY(${before.top - after.top}px)` }, { transform: 'none' }], { duration: time(320), easing: EASE });
-      full.animate([{ opacity: 0.85 }, { opacity: 1 }], { duration: time(320), easing: EASE });
     } catch (e) {
       if (!open || open.layer !== layer) return;
       sheet.replaceChildren(H.h('p', { class: 'reader-wait' }, (e && e.message) || 'Couldn’t open this note.'));
     }
   }
+
+  // Start fetching as the finger lands, so the note is often ready by the time it pops up.
+  const early = new Map();
+  document.addEventListener('pointerdown', e => {
+    const card = e.target.closest && e.target.closest('.card');
+    const link = card && card.querySelector('a.read-more');
+    if (!link || !window.Hushtrack || (open && open.layer.contains(card))) return;
+    const id = new URL(link.href, window.location.href).searchParams.get('id');
+    if (!id || early.has(id)) return;
+    const wait = window.Hushtrack.data.get(id);
+    wait.catch(() => {});
+    early.set(id, wait);
+    setTimeout(() => early.delete(id), 8000);
+  }, true);
 
   // Capture phase: runs before the card's own "go to the note page" handler.
   document.addEventListener('click', e => {
@@ -175,4 +182,24 @@
   seal.addEventListener('change', () => setTimeout(() => { view = value(); draw(); }, 0));
   view = value();
   draw();
+})();
+
+/* Buttons squish when tapped, and the page steps back when you leave it. */
+(() => {
+  'use strict';
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const PRESS = '.btn, .btn-sm, .text-link, .fab, .menu-btn, .icon-btn, .drawer-link, .stalk-btn, .text-btn, .seg > *, .dtp-chip, .reader-close';
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest && e.target.closest(PRESS);
+    if (!el || calm.matches || !el.animate) return;
+    el.animate([{ scale: 1 }, { scale: .9, offset: .4 }, { scale: 1 }], { duration: 260, easing: 'ease-out' });
+  }, true);
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank' || a.hasAttribute('download')) return;
+    const to = new URL(a.href, location.href);
+    if (to.origin !== location.origin || to.pathname === location.pathname) return;
+    document.documentElement.classList.add('leaving');
+  });
+  window.addEventListener('pageshow', () => document.documentElement.classList.remove('leaving'));
 })();

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&family=Caveat:wght@600&family=Kalam:wght@400&display=swap');
 /* Black and white postcards. Loaded after letter.css; :root is repeated to outrank earlier theme rules. */
 html:root:root:root {
   --bg: #ececec; --card: #fff; --soft: #f3f3f3; --line: #cfcfcf; --fg: #0a0a0a; --pen: #0a0a0a; --ink: #0a0a0a; --muted: #5c5c5c;
@@ -133,8 +133,6 @@ html:root:root :is(a, button):focus-visible { outline: 2px solid var(--fg); outl
 
   /* Opening a note: the room dims, then the postmark is stamped */
   html:root:root .reader { animation: dim .25s ease backwards; }
-  html:root:root .reader .card .card-head::after { animation: stamp .35s var(--ease) .45s backwards; }
-  html:root:root .reader .card :is(.thought, .signoff) { animation: settle .5s var(--ease) .15s backwards; }
   html:root:root .comments-wrap:not([hidden]) { animation: settle .3s var(--ease) backwards; }
 
   /* A reaction sends out one ring */
@@ -152,3 +150,28 @@ html:root:root :is(a, button):focus-visible { outline: 2px solid var(--fg); outl
 @keyframes dim { from { background-color: transparent; } }
 @keyframes stamp { from { opacity: 0; scale: 1.5; } }
 @keyframes burst { from { opacity: .7; transform: scale(.4); } to { opacity: 0; transform: scale(1.8); } }
+
+/* Handwriting: Caveat for headings and names, Kalam for the notes (Classic font setting). */
+html:root:root { --display: 'Caveat', cursive; }
+html:root:root:not([data-font="serif"]):not([data-font="sans"]):not([data-font="mono"]) { --hand: 'Kalam', cursive; }
+html:root:root:not([data-font="serif"]):not([data-font="sans"]):not([data-font="mono"]) :is(.thought, .signoff, textarea) { font-family: var(--hand); }
+html:root:root :is(.page-title, .headline, .brand, .people-title, main h2, .card-to) { font-family: var(--display); font-weight: 600; letter-spacing: 0; }
+html:root:root .card-to { font-size: 2rem; }
+
+/* An opened note appears all at once */
+html:root:root:root .reader .note-card, html:root:root:root .reader .note-card :is(.card-head, .thought, .signoff, .song, .opened-tag) { animation: none; }
+html:root:root .reader { animation-duration: .18s; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Menu and page changes */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  html:root:root .menu-open .drawer-link { animation: slide-in .32s var(--ease) backwards; }
+  html:root:root .menu-open .drawer-link:nth-of-type(2) { animation-delay: 30ms; }
+  html:root:root .menu-open .drawer-link:nth-of-type(3) { animation-delay: 60ms; }
+  html:root:root .menu-open .drawer-link:nth-of-type(n+4) { animation-delay: 90ms; }
+  html:root:root .menu-btn i { transition: transform .25s var(--ease); }
+  html:root:root .menu-open .menu-btn i:nth-child(odd) { transform: scaleX(.6); }
+  html:root:root body > main { animation: settle .25s var(--ease) backwards; transition: opacity .15s ease, transform .15s ease; }
+  html:root.leaving:root body > main { opacity: .35; transform: translateY(-6px); }
+}
+@keyframes slide-in { from { opacity: 0; transform: translateX(-16px); } }
