@@ -6,15 +6,11 @@
 (() => {
   'use strict';
 
-  const { h, norm, data, buildCard, parseSong, songRow, watchCountdowns, toast, avatarEl, stalkButton } = window.Hushtrack;
+  const { h, norm, data, buildCard, parseSong, songRow, watchCountdowns, toast, avatarEl, avatarKey, avatarIcon, avatarNames, stalkButton } = window.Hushtrack;
   const A = window.HTAuth;
   const root = document.getElementById('profile');
   const wanted = norm(new URLSearchParams(window.location.search).get('u'));
 
-  const GLYPHS = ['♪', '☾', '✦', '☼', '✿', '♥', '✧', '☮', '☕',
-    '🐱', '🐶', '🐰', '🐻', '🐼', '🦊', '🐸', '🐧', '🦋', '🐝', '🐙', '🐳',
-    '🌷', '🌻', '🌸', '🍀', '🍄', '🌵', '🌙', '⭐', '🌈', '🔥', '🌊', '❄️',
-    '🍓', '🍑', '🍒', '🍋', '🧋', '🍰', '🎧', '🎸', '💿', '📮', '💌', '🎀', '👻', '👽'];
   const BIO_MAX = 160;
 
   let shownKey = null;   // what is on screen: stops token refreshes from wiping an open editor
@@ -95,7 +91,7 @@
   /* ---------- Editor (your own profile) ---------- */
 
   function editor(p, done) {
-    let glyph = p.avatar || '';
+    let glyph = avatarKey(p.avatar) ? `i:${avatarKey(p.avatar)}` : '';
     let anthem = p.anthem || '';
     let anthemMeta = p.anthem_meta || null;
     let timer = null, searchSeq = 0;
@@ -107,10 +103,12 @@
     bio.addEventListener('input', updateCounter);
     updateCounter();
 
-    // Avatar symbol: the first letter of your name, or one of these.
+    // Avatar symbol: the first letter of your name, or an icon.
     const name = p.display_name || p.username;
-    const glyphBtns = [['', name.charAt(0).toUpperCase() || '?'], ...GLYPHS.map(g => [g, g])].map(([value, text]) => {
-      const b = h('button', { type: 'button', class: 'glyph-btn', 'aria-pressed': String(value === glyph), 'aria-label': value ? `Use ${text}` : 'Use your initial' }, text);
+    const glyphBtns = ['', ...avatarNames].map(key => {
+      const value = key ? `i:${key}` : '';
+      const b = h('button', { type: 'button', class: 'glyph-btn', 'aria-pressed': String(value === glyph), 'aria-label': key ? `Use the ${key} icon` : 'Use your initial' },
+        key ? avatarIcon(key) : name.charAt(0).toUpperCase() || '?');
       b.addEventListener('click', () => { glyph = value; glyphBtns.forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
       return b;
     });

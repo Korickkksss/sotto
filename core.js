@@ -948,12 +948,60 @@
     el.classList.add('show');
   }
 
-  // A round avatar: the person's chosen symbol, or the first letter of their name.
-  function avatarEl(name, glyph, size) {
-    const clean = String(glyph || '').trim();
-    const el = h('span', { class: `avatar${size ? ` ${size}` : ''}${clean ? ' glyph' : ''}`, 'aria-hidden': 'true' },
-      clean || String(name || '?').trim().charAt(0).toUpperCase() || '?');
+  /* Avatar icons, saved as "i:name" (the database allows 8 characters). */
+  const AVATAR_ICONS = {
+    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>',
+    star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>',
+    heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.3l8.8-8.9a5.5 5.5 0 0 0 0-7.8z"/>',
+    flower: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5a3.5 3.5 0 1 1 2.5 2.5M14.500 12a3.5 3.5 0 1 1-2.500 2.500M12 14.500A3.5 3.5 0 1 1 9.500 12M9.500 12A3.5 3.5 0 1 1 12 9.500"/>',
+    leaf: '<path d="M5 19C3 10 10 4 20 4c0 10-6 17-15 15z"/><path d="M5 19c3-6 6-8 10-10"/>',
+    cup: '<path d="M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM7 2v3M11 2v3"/>',
+    cat: '<path d="M4 10V3l5 4h6l5-4v7a8 8 0 0 1-16 0z"/><path d="M9 12h.01M15 12h.01M11 15h2"/>',
+    ghost: '<path d="M5 21V10a7 7 0 0 1 14 0v11l-2.5-2-2.3 2-2.2-2-2.2 2-2.3-2z"/><path d="M9 10h.01M15 10h.01"/>',
+    fire: '<path d="M12 22a7 7 0 0 0 7-7c0-5-5-7-5-13-4 3-4 7-4 9-2-1-2-3-2-3-2 2-3 4-3 7a7 7 0 0 0 7 7z"/>',
+    wave: '<path d="M2 9c3-4 7-4 10 0s7 4 10 0M2 16c3-4 7-4 10 0s7 4 10 0"/>',
+    phones: '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-3v-7h5zM3 19a2 2 0 0 0 2 2h3v-7H3z"/>',
+    disc: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    gift: '<path d="M4 11v10h16V11M2 7h20v4H2zM12 7v14M12 7S10 2 7.500 3.500 9 7 12 7zM12 7s2-5 4.500-3.500S15 7 12 7z"/>'
+  };
+  // Avatars saved earlier as emoji show the closest icon.
+  const OLD_AVATARS = { '♪': 'music', '☾': 'moon', '🌙': 'moon', '✦': 'star', '✧': 'star', '⭐': 'star', '☼': 'sun', '✿': 'flower', '🌷': 'flower', '🌻': 'flower', '🌸': 'flower', '♥': 'heart', '☕': 'cup', '🧋': 'cup', '🐱': 'cat', '🍀': 'leaf', '🌵': 'leaf', '🔥': 'fire', '🌊': 'wave', '🎧': 'phones', '💿': 'disc', '📮': 'mail', '💌': 'mail', '🎀': 'gift', '👻': 'ghost' };
+
+  function avatarKey(value) {
+    const v = String(value || '').trim();
+    const k = v.startsWith('i:') ? v.slice(2) : OLD_AVATARS[v];
+    return k && Object.prototype.hasOwnProperty.call(AVATAR_ICONS, k) ? k : '';
+  }
+
+  function avatarIcon(key) {
+    const el = h('span', { class: 'av-ico', 'aria-hidden': 'true' });
+    el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${AVATAR_ICONS[key]}</svg>`;
     return el;
+  }
+
+  // A yes/no box with a red button, for anything that deletes.
+  function confirmDanger(message, action = 'Delete') {
+    return new Promise(resolve => {
+      const dlg = h('dialog', { class: 'dlg' });
+      if (!dlg.showModal) { resolve(window.confirm(message)); return; }
+      const done = ok => { dlg.close(); dlg.remove(); resolve(ok); };
+      const no = h('button', { type: 'button', class: 'btn-sm outline', onclick: () => done(false) }, 'Cancel');
+      const yes = h('button', { type: 'button', class: 'btn-sm danger', onclick: () => done(true) }, action);
+      dlg.append(h('p', {}, message), h('div', { class: 'actions' }, no, yes));
+      dlg.addEventListener('cancel', e => { e.preventDefault(); done(false); });
+      document.body.append(dlg);
+      dlg.showModal();
+    });
+  }
+
+  // A round avatar: the person's chosen icon, or the first letter of their name.
+  function avatarEl(name, value, size) {
+    const key = avatarKey(value);
+    return h('span', { class: `avatar${size ? ` ${size}` : ''}`, 'aria-hidden': 'true' },
+      key ? avatarIcon(key) : String(name || '?').trim().charAt(0).toUpperCase() || '?');
   }
 
   // "Stalk" / "Stalking" toggle for a name. Keeps every copy of itself on the page in sync.
@@ -1305,7 +1353,7 @@
 
   window.Hushtrack = {
     h, norm, ago, themeMode, setTheme, fontMode, setFont, sizeMode, setSize, duration, formatDate, toLocalInput, isSealed,
-    parseSong, songRow, buildCard, watchCountdowns, data, newId, toast, avatarEl, stalkButton, nameLink,
+    parseSong, songRow, buildCard, watchCountdowns, data, newId, toast, avatarEl, avatarKey, avatarIcon, avatarNames: Object.keys(AVATAR_ICONS), confirmDanger, stalkButton, nameLink,
     stamp, whenText, REASONS
   };
 })();

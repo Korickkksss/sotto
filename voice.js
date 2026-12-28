@@ -169,9 +169,9 @@
 
     const key = data.mineKey(post.id);
     if (key) {
-      const rm = h('button', { type: 'button', class: 'text-btn' }, 'Remove voice message');
+      const rm = h('button', { type: 'button', class: 'text-btn danger' }, 'Remove voice message');
       rm.addEventListener('click', async () => {
-        if (!confirm('Remove this voice message? The written note stays.')) return;
+        if (!await window.Hushtrack.confirmDanger('Remove this voice message? The written note stays.', 'Remove')) return;
         rm.disabled = true;
         try { await remove(post.id, key); player.destroy(); block.remove(); }
         catch (e) { rm.disabled = false; alert(e.message); }
@@ -235,7 +235,7 @@
         previewUrl = URL.createObjectURL(result.blob);
         preview = buildPlayer({ source: previewUrl, durationMs: result.durationMs, label: 'Recording preview' });
         const again = h('button', { type: 'button', class: 'text-btn' }, 'Re-record');
-        const del = h('button', { type: 'button', class: 'text-btn' }, 'Delete');
+        const del = h('button', { type: 'button', class: 'text-btn danger' }, 'Delete');
         again.addEventListener('click', () => { clear(); start(); });
         del.addEventListener('click', () => { clear(); say('Recording deleted.'); });
         body.append(preview.el, h('div', { class: 'voice-actions' }, again, del));

@@ -120,7 +120,7 @@
       const dismiss = h('button', { type: 'button', class: 'btn-sm outline' }, 'Dismiss');
       dismiss.addEventListener('click', () => resolve(r, false));
       const del = h('button', { type: 'button', class: 'btn-sm outline danger' }, 'Delete');
-      del.addEventListener('click', () => { if (confirm(`Delete this ${r.target_type}? This can’t be undone.`)) resolve(r, true); });
+      del.addEventListener('click', async () => { if (await window.Hushtrack.confirmDanger(`Delete this ${r.target_type}? This can’t be undone.`)) resolve(r, true); });
       return h('li', { class: 'admin-row' },
         h('div', { class: 'admin-meta' },
           h('strong', {}, isNote ? `Note for ${r.to_name || '?'}` : `Comment on a note for ${r.to_name || '?'}`),
@@ -168,7 +168,7 @@
       box.addEventListener('change', () => { box.checked ? picked.add(post.id) : picked.delete(post.id); sync(); });
       const del = h('button', { type: 'button', class: 'btn-sm outline danger' }, 'Delete');
       del.addEventListener('click', async () => {
-        if (!confirm(`Delete this note for ${post.to}? This can’t be undone.`)) return;
+        if (!await window.Hushtrack.confirmDanger(`Delete this note for ${post.to}? This can’t be undone.`)) return;
         del.disabled = true; del.textContent = 'Deleting…';
         try { await data.remove(post, true); rows = rows.filter(p => p.id !== post.id); picked.delete(post.id); paint(); }
         catch (e) { del.disabled = false; del.textContent = 'Delete'; fail(err, e); }
@@ -206,7 +206,7 @@
     search.addEventListener('input', () => { filter = search.value; paint(); });
     more.addEventListener('click', load);
     delSel.addEventListener('click', async () => {
-      if (!confirm(`Delete ${picked.size} selected note(s)? This can’t be undone.`)) return;
+      if (!await window.Hushtrack.confirmDanger(`Delete ${picked.size} selected note(s)? This can’t be undone.`)) return;
       delSel.disabled = true; err.textContent = '';
       try {
         const removed = new Set(await data.removeMany([...picked]));
@@ -234,7 +234,7 @@
         const ban = h('button', { type: 'button', class: 'btn-sm outline' }, u.banned ? 'Unban' : 'Ban');
         ban.addEventListener('click', () => act(() => rpc('admin_set_ban', { uid: u.id, banned: !u.banned })));
         const del = h('button', { type: 'button', class: 'btn-sm outline danger' }, 'Delete');
-        del.addEventListener('click', () => { if (confirm(`Delete the account “${u.username}”? This can’t be undone.`)) act(() => rpc('admin_delete_user', { uid: u.id })); });
+        del.addEventListener('click', async () => { if (await window.Hushtrack.confirmDanger(`Delete the account “${u.username}”? This can’t be undone.`)) act(() => rpc('admin_delete_user', { uid: u.id })); });
         actions.append(ban, del);
       }
       return h('li', { class: 'admin-row' },

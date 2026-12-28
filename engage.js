@@ -313,7 +313,7 @@
     }
 
     async function remove(c) {
-      if (!confirm(c.parentId ? 'Delete this reply?' : 'Delete this comment and its replies?')) return;
+      if (!await window.Hushtrack.confirmDanger(c.parentId ? 'Delete this reply?' : 'Delete this comment and its replies?')) return;
       try { await data.deleteComment(c.id); await load(true); } catch (e) { fail(e); }
     }
 
@@ -410,8 +410,8 @@
       if (post.mine || moderator) {
         out.push({
           label: 'Delete', icon: 'trash', danger: true,
-          run: () => {
-            if (!confirm('Delete this note?')) return;
+          run: async () => {
+            if (!await window.Hushtrack.confirmDanger('Delete this note?')) return;
             const asAdmin = !post.mine;
             if (opts.onDelete) return opts.onDelete(post, asAdmin);
             data.remove(post, asAdmin)
