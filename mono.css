@@ -212,3 +212,13 @@ html:root:root:root :is(button.danger, .btn-sm.danger, .btn-sm.outline.danger) {
 html:root:root:root :is(.text-btn.danger, .pop-item.danger) { background-color: transparent; border-color: transparent; color: var(--danger); }
 .av-ico { display: grid; place-items: center; }
 .av-ico svg { width: 1.25em; height: 1.25em; }
+
+/* ===== Search bar: soft pill, magnifier, round arrow button. ===== */
+html:root:root:root .search { gap: .5rem; padding: .3rem .3rem .3rem 1.1rem; background: color-mix(in srgb, currentColor 6%, transparent); border: 1px solid transparent; border-radius: 999px; box-shadow: none; transform: none; transition: background-color .2s, border-color .2s, box-shadow .2s; }
+html:root:root:root .search:focus-within { background: transparent; border-color: var(--accent); box-shadow: 0 0 0 4px var(--ring); }
+html:root:root:root .search::before { content: ""; flex: none; width: 18px; height: 18px; background: currentColor; opacity: .45; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") center / contain no-repeat; }
+html:root:root:root .search input { padding: .7rem .35rem; background: transparent; border: 0; border-radius: 0; box-shadow: none; font-size: 1rem; }
+html:root:root:root .search button[type="submit"] { flex: none; display: grid; place-items: center; width: 42px; height: 42px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); box-shadow: none; font-size: 0; }
+html:root:root:root .search button[type="submit"]::after { content: ""; width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
+html:root:root:root .search.large input { padding: .85rem .35rem; font-size: 1.1rem; }
+html:root:root:root .search.large button[type="submit"] { width: 48px; height: 48px; padding: 0; }
