@@ -227,3 +227,8 @@ html:root:root:root .search.large button[type="submit"] { width: 48px; height: 4
 html:root:root:root .search:focus-within { background: color-mix(in srgb, currentColor 6%, transparent); border-color: color-mix(in srgb, currentColor 25%, transparent); box-shadow: none; }
 html:root:root:root .search input:is(:focus, :focus-visible) { outline: 0; border: 0; box-shadow: none; }
 html:root:root:root .search input { -webkit-tap-highlight-color: transparent; }
+
+/* Text boxes: no focus glow or outline anywhere, just a slightly stronger edge. */
+html:root:root:root :is(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), [contenteditable="true"]):is(:focus, :focus-visible) { outline: 0; box-shadow: none; border-color: color-mix(in srgb, currentColor 35%, transparent); }
+html:root:root:root .search input:is(:focus, :focus-visible) { border: 0; }
+html:root:root:root :is(.composer, .field, .input-wrap, .comment-form, .song-search, .dtp):focus-within { box-shadow: none; }

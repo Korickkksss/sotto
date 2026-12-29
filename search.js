@@ -140,6 +140,19 @@
     }
   }
 
+  // Sends this name's link through the phone's share sheet, or copies it.
+  async function shareName(name) {
+    const url = new URL(window.location.pathname, window.location.origin);
+    url.searchParams.set('q', name);
+    const text = `${name}, someone may have left you a note.`;
+    try {
+      if (navigator.share) await navigator.share({ title: 'Anonynote', text, url: url.href });
+      else { await navigator.clipboard.writeText(`${text} ${url.href}`); showToast('Link copied'); }
+    } catch (error) {
+      if (error.name !== 'AbortError') showToast('Couldn’t share the link');
+    }
+  }
+
   /* ---------- Who the name is: stats, profile link, Stalk ---------- */
 
   let panelFor = '';
@@ -159,7 +172,8 @@
       h('p', { class: 'name-stats' }, parts.join(' · ')),
       h('div', { class: 'name-actions' },
         stats.is_account ? h('a', { class: 'btn-sm outline', href: `profile.html?u=${encodeURIComponent(key)}` }, 'View profile') : null,
-        stalkButton(name, { big: true })));
+        stalkButton(name, { big: true }),
+        h('button', { type: 'button', class: 'btn-sm outline', onclick: () => shareName(name) }, 'Share')));
     panelEl.hidden = false;
   }
 

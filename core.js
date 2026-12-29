@@ -1252,7 +1252,7 @@
     card.append(
       h('div', { class: 'card-head' },
         h('div', { class: 'card-head-main' },
-          h('span', { class: 'card-to' }, 'Dear ', nameLink(post.to), ',', opts.stalk ? stalkButton(post.to) : null),
+          h('span', { class: 'card-to' }, 'To ', nameLink(post.to), ',', opts.stalk ? stalkButton(post.to) : null),
           h('span', { class: 'when', title: new Date(post.createdAt).toLocaleString() }, whenText(post.createdAt))
         )
       )
