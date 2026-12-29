@@ -6,7 +6,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <script src="shield.js?v=20261228"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Anonynote: welcome</title>
+  <title>Anonynote: how it works</title>
   <meta name="description" content="Write an anonymous note, pin a song, and seal it until a date you choose.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,36 +15,75 @@
   <link rel="stylesheet" href="app.css?v=20261221p">
   <script src="core.js?v=20261228"></script>
   <style>
-    html body.hello { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); }
-    .hello main { flex: 1; box-sizing: border-box; width: 100%; max-width: 27rem; margin: 0 auto; padding: calc(1.25rem + env(safe-area-inset-top)) 1.5rem 1.5rem; display: flex; flex-direction: column; }
-    .h-brand { margin: 0; font-size: .95rem; font-weight: 600; }
-    .h-middle { margin: auto 0; padding: 2.5rem 0; }
-    .hello h1 { margin: 0 0 2rem; font-family: var(--serif, Georgia, serif); font-size: clamp(2rem, 9vw, 2.6rem); font-weight: 500; line-height: 1.1; letter-spacing: -.02em; }
-    .h-note { margin: 0 0 2rem; padding: 0 0 0 1.1rem; border-left: 2px solid var(--accent); }
-    .h-note p { margin: 0; font-size: 1.1rem; line-height: 1.6; }
-    .h-note footer { margin-top: .75rem; font-size: .85rem; color: var(--muted); }
-    .h-how { margin: 0; color: var(--muted); line-height: 1.6; }
-    .h-actions { position: sticky; bottom: 0; display: grid; gap: .25rem; padding: .75rem 0 env(safe-area-inset-bottom); background: var(--bg); text-align: center; }
-    .h-actions a { display: block; padding: .9rem 1rem; border-radius: 999px; text-decoration: none; }
-    .hello .h-actions .h-main { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-    .hello .h-actions .h-alt { color: var(--muted); }
+    html body.gs2 { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); }
+    .gs2 .w-top, .gs2 .w-foot { flex: none; box-sizing: border-box; width: 100%; max-width: 28rem; margin: 0 auto; display: flex; align-items: center; gap: 1rem; }
+    .gs2 .w-top { padding: calc(1.25rem + env(safe-area-inset-top)) 1.5rem .5rem; }
+    .gs2 .progress { flex: 1; display: flex; gap: .4rem; }
+    .gs2 .progress i { flex: 1; height: 3px; border-radius: 3px; background: color-mix(in srgb, currentColor 15%, transparent); transition: background-color .5s; }
+    .gs2 .progress i.done { background: var(--accent); }
+    .gs2 .w-quiet { border: 0; background: none; padding: .5rem; color: var(--muted); font: inherit; text-decoration: none; }
+    .gs2 .w-stage { flex: 1; min-height: 0; width: 100%; max-width: 28rem; margin: 0 auto; overflow: hidden; touch-action: pan-y; }
+    .gs2 .slides { display: flex; height: 100%; transition: transform .7s cubic-bezier(.22,1,.36,1); }
+    .gs2 .slide { flex: 0 0 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 2rem; padding: 1rem 1.5rem; overflow: hidden; opacity: 0; transition: opacity .5s; }
+    .gs2 .slide.on { opacity: 1; }
+    .w-card { box-sizing: border-box; min-height: 11rem; padding: 1.4rem; border: 5px solid transparent; border-radius: 16px; background: linear-gradient(var(--card), var(--card)) padding-box, repeating-linear-gradient(135deg, #d9545b 0 14px, var(--card) 14px 22px, #4a76d8 22px 36px, var(--card) 36px 44px) border-box; }
+    .w-card p { margin: 0; line-height: 1.6; }
+    .w-card .w-to { margin-bottom: .9rem; font-family: var(--serif, Georgia, serif); font-size: 1.5rem; }
+    .w-card .w-small { color: var(--muted); font-size: .9rem; }
+    .w-card .w-big { margin: .25rem 0; font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+    .gs2 h1 { margin: 0 0 .6rem; font-family: var(--serif, Georgia, serif); font-size: 2rem; font-weight: 500; line-height: 1.15; }
+    .gs2 .w-copy { margin: 0; color: var(--muted); line-height: 1.6; }
+    .gs2 .w-foot { padding: .75rem 1.5rem calc(1rem + env(safe-area-inset-bottom)); }
+    .gs2 .w-next { flex: 1; min-height: 52px; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 600; }
+    @media (prefers-reduced-motion: reduce) { .gs2 .slides, .gs2 .slide { transition: none; } }
   </style>
 </head>
-<body class="hello">
-  <main>
-    <p class="h-brand">Anonynote</p>
-    <div class="h-middle">
-      <h1>Some things are easier to write than to say.</h1>
-      <blockquote class="h-note">
-        <p>Maya, thank you for staying up with me that night. I don’t think you know how much it helped.</p>
-        <footer>An example note, with “Dreams” by Fleetwood Mac</footer>
-      </blockquote>
-      <p class="h-how">Write yours, leave your name off, and add a song if you like. They can find it by searching their name.</p>
+<body class="gs2">
+  <header class="w-top">
+    <div class="progress" aria-hidden="true"><i></i><i></i><i></i></div>
+    <a class="w-quiet" href="auth.html">Skip</a>
+  </header>
+  <main class="w-stage" id="stage">
+    <div class="slides" id="slides">
+      <section class="slide" aria-label="Step 1 of 3">
+        <div class="w-card">
+          <p class="w-to">Dear Maya,</p>
+          <p><span id="typed"></span><span class="caret" aria-hidden="true"></span></p>
+        </div>
+        <div>
+          <h1>Write a note.</h1>
+          <p class="w-copy">Say what you haven’t said yet. Your name stays off it.</p>
+        </div>
+      </section>
+      <section class="slide" aria-label="Step 2 of 3">
+        <div class="w-card">
+          <p class="w-to">Dear Maya,</p>
+          <p>♫ Dreams, Fleetwood Mac</p>
+          <p class="w-small">Pinned song</p>
+        </div>
+        <div>
+          <h1>Add a song.</h1>
+          <p class="w-copy">For the part that’s hard to put into words.</p>
+        </div>
+      </section>
+      <section class="slide" aria-label="Step 3 of 3">
+        <div class="w-card">
+          <p class="w-to">Dear Maya,</p>
+          <p class="w-small">Opens in</p>
+          <p class="w-big" id="count"></p>
+          <p class="w-small" id="opens"></p>
+        </div>
+        <div>
+          <h1>Send it now or later.</h1>
+          <p class="w-copy">Seal it until a day you pick. They find it by searching their name.</p>
+        </div>
+      </section>
     </div>
-    <nav class="h-actions">
-      <a class="h-main" href="auth.html?mode=signup">Create account</a>
-      <a class="h-alt" href="auth.html">I already have an account</a>
-    </nav>
   </main>
+  <footer class="w-foot">
+    <button type="button" class="w-quiet" id="back">Back</button>
+    <button type="button" class="w-next" id="next">Next</button>
+  </footer>
+  <script src="get-started.js?v=20261221p" defer></script>
 </body>
 </html>
